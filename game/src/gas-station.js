@@ -4,10 +4,10 @@
 // the x = -81 road. Static geometry is merged by material so the whole
 // forecourt costs about a dozen draw calls rather than one per part.
 //
-// The station also owns the two pump slots and, in a later task, the NPC
-// pull-in / pump / pull-out state machine. Pumps, kiosk, canopy columns and
-// the air stand are normal world colliders, so walkers and cars resolve
-// against them through the existing 2D circle tests.
+// The station also owns the two pump slots and the NPC pull-in / dock / pump
+// / pull-out state machine. Pumps, kiosk, canopy columns and the air stand are
+// normal world colliders, so walkers and cars resolve against them through the
+// existing 2D circle tests.
 
 import * as THREE from '../vendor/three.module.js';
 import { WORLD } from './config.js';
@@ -446,49 +446,56 @@ export class GasStation {
 
   /** True while this station is driving the car through its forecourt. */
   owns(car) {
-    return ['pullin', 'pump', 'pullout'].includes(car?.ai?.mode);
+    return ['pullin', 'dock', 'pump', 'pullout'].includes(car?.ai?.mode);
   }
 
+  /**
+   * The pull-in route from the south cut. Pad 0 swings west off the lane and
+   * runs straight at the mark. Pad 1 stays east of both east canopy columns
+   * (x = -92.5) and turns west only at z = 10.6, clear of the north column at
+   * z = 9 and the north island at z = 8.
+   */
   approachFor(slot) {
     if (slot.pump === 0) {
-      // Aim at the pad from the entry straight away: the final leg is long
-      // enough to line up on a diagonal, so the car never has to make a
-      // 90-degree turn inside its own minimum radius next to the slot.
       return [
-        { x: -89, z: -19 },
+        { x: -92, z: -18 },
+        { x: -92, z: -14 },
+        { x: -96, z: -10.6 },
         { x: slot.x, z: slot.z },
       ];
     }
-    // Pump 1 is 22 m north of the entry. The direct diagonal to the pad would
-    // clip the north island's east end, so stay east of the canopy columns
-    // until the pad's z, then turn west onto it.
     return [
-      { x: -89, z: -19 },
-      { x: -90.4, z: -9 },
-      { x: -90.4, z: 10.6 },
+      { x: -92, z: -18 },
+      { x: -90.2, z: -4 },
+      { x: -90.2, z: 10.6 },
       { x: slot.x, z: slot.z },
     ];
   }
 
+  /**
+   * The pull-out route around the kiosk to the outer lane. The first leg
+   * steps 1.4 m outward from the pad line so the body clears the west canopy
+   * columns at z = +/-9; the merge is the outer northbound lane.
+   */
   pulloutFor(slot) {
     if (slot.pump === 0) {
       return [
-        { x: -104, z: -11 },
-        { x: -111, z: -11 },
-        { x: -113, z: -3 },
-        { x: -113, z: 11 },
-        { x: -104, z: 16 },
-        { x: -92, z: 17 },
-        { x: -84.2, z: 18 },
+        { x: -103, z: -10 },
+        { x: -109, z: -11.4 },
+        { x: -111, z: -6 },
+        { x: -111, z: 6 },
+        { x: -108, z: 12 },
+        { x: -96, z: 16.5 },
+        { x: -86.0, z: 18 },
       ];
     }
     return [
-      { x: -104, z: 11 },
-      { x: -111, z: 11 },
-      { x: -113, z: 13 },
-      { x: -107, z: 17 },
-      { x: -92, z: 17.5 },
-      { x: -84.2, z: 18 },
+      { x: -103, z: 10 },
+      { x: -109, z: 11.4 },
+      { x: -111, z: 14 },
+      { x: -106, z: 16.5 },
+      { x: -96, z: 16.5 },
+      { x: -86.0, z: 18 },
     ];
   }
 
@@ -540,6 +547,13 @@ export class GasStation {
       car.controls.brake = 1;
       car.controls.steer = 0;
       car.controls.handbrake = false;
+      // Keep the body square on the mark while it fills, even if another car
+      // nudges it: a pump car only ever leaves under its own state machine.
+      car.pitch = 0;
+      car.roll = 0;
+      if (car.position.x !== slot.x || car.position.z !== slot.z || car.yaw !== slot.yaw) {
+        this.setExactPose(car, slot);
+      }
       slot.timer = Math.max(0, slot.timer - dt);
       if (slot.timer <= 0) {
         car.fuel = 1;
@@ -551,11 +565,16 @@ export class GasStation {
       return;
     }
 
+    if (ai.mode === 'dock') {
+      this.updateDock(car, ai, station, dt);
+      return;
+    }
+
     const waypoints = station.waypoints;
     const lastIndex = waypoints.length - 1;
     // A car wedged on a collider can still report a nonzero forward speed
     // while its position does not change. Measure real travel instead, so the
-    // 12 s fallback always frees the slot a jammed car is holding.
+    // 12 s recovery can retry the manoeuvre or free a failed slot.
     const moved = Math.hypot(car.position.x - station.lastX, car.position.z - station.lastZ);
     station.lastX = car.position.x;
     station.lastZ = car.position.z;
@@ -563,7 +582,10 @@ export class GasStation {
     let dx = target.x - car.position.x;
     let dz = target.z - car.position.z;
     let distance = Math.hypot(dx, dz);
-    const reached = distance < (station.index === lastIndex ? 1.5 : 2);
+    // Four metres of look-ahead at the intermediate marks keeps the car on
+    // the outside of the forecourt turns; at 2 m it cut the pad-1 corner into
+    // the east canopy column.
+    const reached = distance < (station.index === lastIndex ? 1.5 : 4);
     if (reached && station.index < lastIndex) {
       station.index += 1;
       target = waypoints[station.index];
@@ -573,17 +595,21 @@ export class GasStation {
     }
     const isLast = station.index === lastIndex;
 
-    if (ai.mode === 'pullin' && isLast && distance < 1.5 && Math.abs(car.speed) < 0.5) {
-      ai.mode = 'pump';
-      slot.phase = 'pump';
-      slot.timer = this.traffic?.rng ? this.traffic.rng.range(4, 6) : 5;
-      car.controls.throttle = 0;
-      car.controls.brake = 1;
-      car.controls.steer = 0;
-      car.controls.handbrake = false;
+    if (ai.mode === 'pullin' && isLast
+      && Math.hypot(car.position.x - slot.x, car.position.z - slot.z) < 4) {
+      // The last approach waypoint is the pad itself. Hand over to the dock
+      // within 4 m so it has runway to square up; the dock then crawls the
+      // last metres instead of stopping short at whatever heading it arrived
+      // with.
+      ai.mode = 'dock';
+      ai.dockTime = 0;
+      ai.dockTries = 0;
+      ai.dockReverse = null;
       return;
     }
     if (ai.mode === 'pullout' && isLast && distance < 2) {
+      // The waypoint merge is the outer lane; Task 11 moves this pose with
+      // the lane model, so it stays on today's lane centre for now.
       car.setPose(-84.2, 18, 0);
       ai.mode = 'drive';
       ai.stuckTime = 0;
@@ -593,7 +619,6 @@ export class GasStation {
     }
 
     let desired = distance < 4 ? 2.2 : 5;
-    if (ai.mode === 'pullin' && isLast && distance < 1.5) desired = 0;
     const speed = car.speed;
     if (speed < desired - 0.35) {
       car.controls.throttle = clamp((desired - speed) * 0.3, 0.12, 1);
@@ -609,16 +634,135 @@ export class GasStation {
     // The forecourt turns are far tighter than a lane change: at the road
     // helper's usual 0.5 clamp the sedan's 0.58 rad steering limit works out
     // to a ~9.5 m radius, which cannot fit between the islands and columns.
-    // A station car may use the full steering range while it manoeuvres.
+    // A station car may use the full steering range while it manoeuvres, and
+    // the gain keeps it on the lane line through the canopy columns.
     car.controls.steer = clamp(Math.atan2(Math.sin(error), Math.cos(error)) * 2.4, -1, 1);
     car.controls.handbrake = false;
 
     if (moved / Math.max(dt, 1e-6) < 0.4) ai.stuckTime += dt;
     else ai.stuckTime = 0;
     if (ai.stuckTime > 12) {
-      this.releaseCar(car);
-      this.traffic?.removeCar(car);
+      // Never pop a car the player can see. Retry the manoeuvre; only recycle
+      // a failure that is far away and outside the camera frustum. Until
+      // traffic.canRecycle (Task 10) exists, a local 80 m guard stands in for
+      // the shared view test.
+      ai.stuckTime = 0;
+      ai.mode = 'pullin';
+      station.index = 0;
+      station.waypoints = this.approachFor(slot);
+      station.lastX = car.position.x;
+      station.lastZ = car.position.z;
+      const player = this.traffic?.player;
+      const canRecycle = typeof this.traffic?.canRecycle === 'function'
+        ? this.traffic.canRecycle(car) === true
+        : !player || Math.hypot(car.position.x - player.position.x, car.position.z - player.position.z) > 80;
+      if (canRecycle) {
+        this.releaseCar(car);
+        this.traffic.removeCar(car);
+      }
     }
+  }
+
+  /**
+   * Settle the last metre onto the pad line: follow the line through the mark
+   * from a short look-ahead, crawl in, and snap to the exact pose once the
+   * body is on the mark. A failed attempt reverses 1.2 m and tries once more;
+   * a second failure puts the exact pose down directly so the slot never jams.
+   */
+  updateDock(car, ai, station, dt) {
+    const slot = station.slot;
+    if (ai.dockReverse) {
+      // Back straight off the mark for the retry, then re-enter the dock.
+      const reverse = ai.dockReverse;
+      reverse.time += dt;
+      car.controls.handbrake = false;
+      car.controls.steer = 0;
+      if (car.speed > -1.05) {
+        car.controls.throttle = -1;
+        car.controls.brake = 0;
+      } else {
+        car.controls.throttle = 0;
+        car.controls.brake = 0.12;
+      }
+      const travelled = Math.hypot(car.position.x - reverse.fromX, car.position.z - reverse.fromZ);
+      if (travelled >= 1.2 || reverse.time > 3) {
+        ai.dockReverse = null;
+        ai.dockTime = 0;
+      }
+      return;
+    }
+
+    ai.dockTime = (ai.dockTime ?? 0) + dt;
+    const distance = Math.hypot(car.position.x - slot.x, car.position.z - slot.z);
+    const headingError = Math.atan2(Math.sin(slot.yaw - car.yaw), Math.cos(slot.yaw - car.yaw));
+    // Aim at the pad line, not the pad itself: the projection of the car onto
+    // the line through the pad along its yaw, plus three metres further along
+    // it. That pulls a laterally offset car back onto the line before it
+    // reaches the mark, where a fixed point beyond the pad would only
+    // converge at the far end of the crawl.
+    const forwardX = Math.sin(slot.yaw);
+    const forwardZ = Math.cos(slot.yaw);
+    const along = (car.position.x - slot.x) * forwardX + (car.position.z - slot.z) * forwardZ;
+    const aimX = slot.x + forwardX * (along + 3);
+    const aimZ = slot.z + forwardZ * (along + 3);
+    const error = Math.atan2(aimX - car.position.x, aimZ - car.position.z) - car.yaw;
+    const desired = Math.min(2.2, distance * 0.9);
+    // The approach controller brakes below 0.4 m/s and would stop short of a
+    // 6 cm mark; the dock keeps a small deadband so the crawl stays reachable.
+    const deadband = Math.max(0.03, desired * 0.3);
+    const speed = car.speed;
+    if (speed > desired + deadband) {
+      car.controls.throttle = 0;
+      car.controls.brake = clamp((speed - desired) * 1.1, 0.2, 1);
+    } else if (speed < desired - deadband) {
+      car.controls.throttle = clamp((desired - speed) * 0.8, 0.14, 1);
+      car.controls.brake = 0;
+    } else {
+      car.controls.throttle = 0;
+      car.controls.brake = 0;
+    }
+    car.controls.steer = clamp(Math.atan2(Math.sin(error), Math.cos(error)) * 3.2, -1, 1);
+    car.controls.handbrake = false;
+
+    if (distance < 0.06 && Math.abs(headingError) < 0.04) {
+      this.settleAtPump(car, ai, station);
+      return;
+    }
+    if (ai.dockTime > 6) {
+      ai.dockTime = 0;
+      ai.dockTries = (ai.dockTries ?? 0) + 1;
+      if (ai.dockTries >= 2) {
+        this.settleAtPump(car, ai, station);
+      } else {
+        ai.dockReverse = { time: 0, fromX: car.position.x, fromZ: car.position.z };
+      }
+    }
+  }
+
+  /** Put the car exactly on the pad line and start its pump wait. */
+  settleAtPump(car, ai, station) {
+    const slot = station.slot;
+    this.setExactPose(car, slot);
+    car.controls.throttle = 0;
+    car.controls.brake = 1;
+    car.controls.steer = 0;
+    car.controls.handbrake = false;
+    ai.mode = 'pump';
+    ai.dockReverse = null;
+    ai.dockTime = 0;
+    ai.stuckTime = 0;
+    slot.phase = 'pump';
+    slot.timer = this.traffic?.rng ? 4 + this.traffic.rng() * 2 : 5;
+  }
+
+  /** Snap to a pad pose without dropping the body through the slab. */
+  setExactPose(car, slot) {
+    const y = car.position.y;
+    car.setPose(slot.x, slot.z, slot.yaw);
+    car.position.y = y;
+    car.group.position.y = y;
+    car.pitch = 0;
+    car.roll = 0;
   }
 
   /** Free the slot a car owns and detach the station data from its AI. */
