@@ -76,9 +76,12 @@ export class World {
     scene.add(this.skyRoot);
 
     this.colliders = [];
-    // Sight-only boxes: they block rays and pull the camera in, but never
-    // movement. The mall upper slab and its railings live here so the player
-    // walks under a real second floor without a 2D collider stopping them.
+    // A box flagged `playerOnly` still blocks world.collides (the player and
+    // vehicles) but resolveCircle skips it, so pedestrian routes can cross it;
+    // the mall staff gates use the flag. Sight-only boxes: they block rays and
+    // pull the camera in, but never movement. The mall upper slab and its
+    // railings live here so the player walks under a real second floor without
+    // a 2D collider stopping them.
     this.sightColliders = [];
     // Sittable anchors shared by the plaza, the beach, the pier and (later)
     // the mall. Each seat is { x, z, y, yaw, kind, occupant }; occupant is

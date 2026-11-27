@@ -89,7 +89,9 @@ export function collides(world, x, z, radius = 0.45) {
  * Pushes a circle out of every building/prop collider it overlaps. The
  * shortest axis wins, and three passes settle the corners where two boxes
  * touch. Pedestrians use this before every step so nobody walks through a
- * wall; a moved result is also the collision test for the step.
+ * wall; a moved result is also the collision test for the step. Boxes flagged
+ * `playerOnly` are skipped: they block world.collides (the player, vehicles)
+ * but not pedestrian routes, which is how mall shoppers cross the staff gates.
  */
 export function resolveCircle(world, x, z, radius = 0.4) {
   const bounds = WORLD.bounds;
@@ -98,6 +100,7 @@ export function resolveCircle(world, x, z, radius = 0.4) {
   for (let pass = 0; pass < 3; pass += 1) {
     let moved = false;
     for (const box of world.colliders) {
+      if (box.playerOnly) continue;
       if (px <= box.minX - radius || px >= box.maxX + radius) continue;
       if (pz <= box.minZ - radius || pz >= box.maxZ + radius) continue;
       const left = px - (box.minX - radius);

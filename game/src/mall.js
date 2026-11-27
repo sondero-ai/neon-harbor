@@ -23,7 +23,6 @@ export const MALL_LABEL = 'SOLANO MALL';
 export const MALL_BOUNDS = { minX: 38, maxX: 70, minZ: 0, maxZ: 16 };
 export const MALL_FLOOR = 0.16;
 export const MALL_CEILING = 8.3;
-export const MALL_UPPER_FLOOR = 4.5;
 
 const WALL = 0.5;
 const DOOR_WIDTH = 3.2;

@@ -3,9 +3,10 @@
 // staff gates at the lower landings, two upper shopfronts, a cafe corner and
 // six rail-side benches (twelve seats). The slab and its railings are
 // sight-only colliders: rays and the camera stop at the floor, while ground
-// movement (collides/resolveCircle) stays clear underneath. Only the gates
-// are solid to walkers, and only the player is refused - mall shoppers are
-// scripted past them by MallLife.
+// movement (collides/resolveCircle) stays clear underneath. The gates are
+// player-only colliders: world.collides blocks the player and vehicles, while
+// resolveCircle lets MallLife shoppers cross them to reach the escalator
+// foot.
 //
 // Static geometry merges by material into a handful of meshes; the step band
 // is the only animated draw call, one InstancedMesh of sixty boxes.
@@ -28,12 +29,7 @@ const UP_X = 53.1;
 const DOWN_X = 55.5;
 const GATE_Z = 4.4;
 const GATE_WIDTH = 1.3;
-// The staff pen sits in front of the lower landing: the waist-high barrier
-// stands at the south mouth and the collider runs back to the landing lip.
-// The landing itself stays clear so mall shoppers can reach the escalator foot.
-const GATE_PEN_DEPTH = 0.8;
-const GATE_PEN_BACK = GATE_Z - 0.4;
-const GATE_PEN_FRONT = GATE_PEN_BACK - GATE_PEN_DEPTH;
+const GATE_DEPTH = 0.8;
 const STAFF_HEIGHT = 2.2;
 const STEPS_PER_RUN = 30;
 const STEP_SPEED = 0.45;
@@ -235,28 +231,43 @@ export function buildMallUpper(world, group, bounds, { floorY = 0, ceilingY = 8.
       length: Math.hypot(RUN_LENGTH, rise),
     });
 
-    // A waist-high staff barrier pen across the lower landing approach.
-    const gate = { x: spec.x, z: GATE_Z, width: GATE_WIDTH, depth: GATE_PEN_DEPTH };
+    // A waist-high staff barrier at the lower landing, facing the hall (+z).
+    // The collider spans the whole gate body (z 4.0-4.8) and is player-only:
+    // world.collides stops the player and vehicles, while resolveCircle lets
+    // MallLife shoppers cross it to board the escalator (Task 7).
+    const gate = { x: spec.x, z: GATE_Z, width: GATE_WIDTH, depth: GATE_DEPTH };
     gates.push(gate);
+    const gateFront = GATE_Z + GATE_DEPTH / 2;
+    const gateBack = GATE_Z - GATE_DEPTH / 2;
     for (const side of [-1, 1]) {
-      // Corner posts at the mouth and the pen's side rails.
-      addBox(trimParts, 0.09, 1.15, 0.09, spec.x + side * GATE_WIDTH / 2, floorY + 0.575, GATE_PEN_FRONT, 0x2a2230);
-      addBox(trimParts, 0.06, 0.9, GATE_PEN_DEPTH, spec.x + side * GATE_WIDTH / 2, floorY + 0.45, (GATE_PEN_FRONT + GATE_PEN_BACK) / 2, 0x8f97a8);
+      // Corner posts at the hall face and the gate's side rails.
+      addBox(trimParts, 0.09, 1.15, 0.09, spec.x + side * GATE_WIDTH / 2, floorY + 0.575, gateFront, 0x2a2230);
+      addBox(trimParts, 0.06, 0.9, GATE_DEPTH, spec.x + side * GATE_WIDTH / 2, floorY + 0.45, GATE_Z, 0x8f97a8);
     }
-    addBox(trimParts, GATE_WIDTH, 0.1, 0.1, spec.x, floorY + 1.08, GATE_PEN_FRONT, 0xffc95c);
-    addBox(trimParts, GATE_WIDTH, 0.08, 0.08, spec.x, floorY + 0.62, GATE_PEN_FRONT, 0x8f97a8);
-    addBox(trimParts, GATE_WIDTH, 0.06, 0.06, spec.x, floorY + 0.26, GATE_PEN_FRONT, 0x2a2230);
+    addBox(trimParts, GATE_WIDTH, 0.1, 0.1, spec.x, floorY + 1.08, gateFront, 0xffc95c);
+    addBox(trimParts, GATE_WIDTH, 0.08, 0.08, spec.x, floorY + 0.62, gateFront, 0x8f97a8);
+    addBox(trimParts, GATE_WIDTH, 0.06, 0.06, spec.x, floorY + 0.26, gateFront, 0x2a2230);
     const gateBox = {
       kind: 'staff',
+      playerOnly: true,
       minX: spec.x - GATE_WIDTH / 2,
       maxX: spec.x + GATE_WIDTH / 2,
       minY: floorY,
       maxY: STAFF_HEIGHT,
-      minZ: GATE_PEN_FRONT,
-      maxZ: GATE_PEN_BACK,
+      minZ: gateBack,
+      maxZ: gateFront,
     };
     world.colliders.push(gateBox);
-    pushSightBox(world, sightColliders, { ...gateBox });
+    // The sight copy needs no flag: the camera and rays treat every box alike.
+    pushSightBox(world, sightColliders, {
+      kind: gateBox.kind,
+      minX: gateBox.minX,
+      maxX: gateBox.maxX,
+      minY: gateBox.minY,
+      maxY: gateBox.maxY,
+      minZ: gateBox.minZ,
+      maxZ: gateBox.maxZ,
+    });
   }
 
   // One animated band: thirty steps per run, scrolled by simulation time.
@@ -337,8 +348,8 @@ export function buildMallUpper(world, group, bounds, { floorY = 0, ceilingY = 8.
   const plateParts = [];
   for (const gate of gates) {
     const geometry = new THREE.PlaneGeometry(0.92, 0.26);
-    const matrix = new THREE.Matrix4().makeRotationY(Math.PI);
-    matrix.setPosition(gate.x, floorY + 0.64, GATE_PEN_FRONT - 0.06);
+    const matrix = new THREE.Matrix4();
+    matrix.setPosition(gate.x, floorY + 0.64, GATE_Z + GATE_DEPTH / 2 + 0.06);
     plateParts.push({ geometry, matrix });
   }
   const staffTexture = makeSignTexture({

@@ -29,7 +29,7 @@ export const groups = [
       const gate = mall.gates?.[0];
       check('test 33: a gate stands at the escalator foot', Boolean(gate));
       if (gate) {
-        player.teleport(gate.x, gate.z - 1.4, 0, 0);
+        player.teleport(gate.x, gate.z + 1.4, 0, 0);
         const key = (type, code) => window.dispatchEvent(new KeyboardEvent(type, {
           code, key: code.replace('Key', '').toLowerCase(), bubbles: true, cancelable: true,
         }));
@@ -37,7 +37,8 @@ export const groups = [
         neon.advance(2);
         key('keyup', 'KeyW');
         check('test 33: the player cannot walk up the escalator',
-          player.position.y < 1 && Math.hypot(player.position.x - gate.x, player.position.z - gate.z) < 3.5,
+          player.position.y < 1 && player.position.z > gate.z + 0.3
+            && Math.hypot(player.position.x - gate.x, player.position.z - gate.z) < 3.5,
           JSON.stringify({ x: player.position.x, y: player.position.y, z: player.position.z }));
       }
       const upperSeat = mall.seats.find((seat) => seat.level === 1);
