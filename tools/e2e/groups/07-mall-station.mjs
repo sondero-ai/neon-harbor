@@ -330,6 +330,14 @@ export const groups = [
       check('test 27: the service lane never deadlocks for 60 seconds',
         worstStall <= 8 && station.slots.every((slot) => slot.car === null),
         JSON.stringify({ worstStall, slots: station.slots.map((slot) => Boolean(slot.car)) }));
+      // Both pads must settle their car naturally: a fallback here means the
+      // visible snap happened on a pump the player can walk up to.
+      check('test 27: both pumps settle without the pose fallback',
+        station.dockFallbacks === 0
+          && first.dockError?.fallback === false && second.dockError?.fallback === false
+          && first.dockError.position < 0.06 && second.dockError.position < 0.06
+          && first.dockError.heading < 0.02 && second.dockError.heading < 0.02,
+        JSON.stringify({ fallbacks: station.dockFallbacks, first: first.dockError ?? null, second: second.dockError ?? null }));
       check('test 27: the second pump also fills its car', secondPumped,
         JSON.stringify({ fuel: second.fuel, mode: second.ai.mode, x: second.position.x, z: second.position.z }));
 

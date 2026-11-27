@@ -98,6 +98,17 @@ export const groups = [
           yawError, pitch: flagged?.pitch, roll: flagged?.roll,
         }),
       );
+      // The exact-pose fallback is the never-jam fault path, not the normal
+      // one: a normal dock must land inside its own window and never bump the
+      // counter. The recorded error is the pre-snap measurement.
+      check(
+        'test 30: the dock settles naturally, without the pose fallback',
+        station.dockFallbacks === 0
+          && flagged?.dockError?.fallback === false
+          && flagged.dockError.position < 0.06
+          && flagged.dockError.heading < 0.02,
+        JSON.stringify({ fallbacks: station.dockFallbacks, error: flagged?.dockError ?? null }),
+      );
 
       // Every waypoint must be clear of islands, columns and kiosk with a car's
       // half-width of margin; a blocked midpoint between two clear endpoints

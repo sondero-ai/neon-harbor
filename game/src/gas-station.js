@@ -76,6 +76,10 @@ export class GasStation {
     this.onToast = null;
     this.traffic = null;
     this.vehicles = null;
+    // QA counter: how many docked cars needed the never-jam exact-pose
+    // fallback instead of settling inside the dock window. Normal play keeps
+    // this at zero; the fault path still works when it is not.
+    this.dockFallbacks = 0;
 
     const group = new THREE.Group();
     group.name = 'solano-fuel';
@@ -585,7 +589,8 @@ export class GasStation {
     // Four metres of look-ahead at the intermediate marks keeps the car on
     // the outside of the forecourt turns; at 2 m it cut the pad-1 corner into
     // the east canopy column.
-    const reached = distance < (station.index === lastIndex ? 1.5 : 4);
+    const switchRadius = station.index === lastIndex ? 1.5 : 4;
+    const reached = distance < switchRadius;
     if (reached && station.index < lastIndex) {
       station.index += 1;
       target = waypoints[station.index];
@@ -595,12 +600,14 @@ export class GasStation {
     }
     const isLast = station.index === lastIndex;
 
-    if (ai.mode === 'pullin' && isLast
-      && Math.hypot(car.position.x - slot.x, car.position.z - slot.z) < 4) {
-      // The last approach waypoint is the pad itself. Hand over to the dock
-      // within 4 m so it has runway to square up; the dock then crawls the
-      // last metres instead of stopping short at whatever heading it arrived
-      // with.
+    // Hand over on the final straight, six metres out along the pad's own
+    // axis. The dock needs that runway to pull a laterally offset car onto
+    // the line before the mark; at four metres the crawl stalled short and
+    // the exact-pose fallback settled every car.
+    const forwardX = Math.sin(slot.yaw);
+    const forwardZ = Math.cos(slot.yaw);
+    const alongPad = -((car.position.x - slot.x) * forwardX + (car.position.z - slot.z) * forwardZ);
+    if (ai.mode === 'pullin' && isLast && alongPad < 6) {
       ai.mode = 'dock';
       ai.dockTime = 0;
       ai.dockTries = 0;
@@ -619,6 +626,13 @@ export class GasStation {
     }
 
     let desired = distance < 4 ? 2.2 : 5;
+    // The last leg is a slow crawl into the dock: at lane speed the car
+    // carried too much momentum through the turn onto the pad line and the
+    // dock could not settle it inside its six-second window. The pull-out
+    // merge keeps its speed so it does not dawdle in the outer lane.
+    if (ai.mode === 'pullin' && isLast) {
+      desired = Math.max(0.8, Math.min(desired, 0.7 + alongPad * 0.05));
+    }
     const speed = car.speed;
     if (speed < desired - 0.35) {
       car.controls.throttle = clamp((desired - speed) * 0.3, 0.12, 1);
@@ -664,10 +678,11 @@ export class GasStation {
   }
 
   /**
-   * Settle the last metre onto the pad line: follow the line through the mark
-   * from a short look-ahead, crawl in, and snap to the exact pose once the
-   * body is on the mark. A failed attempt reverses 1.2 m and tries once more;
-   * a second failure puts the exact pose down directly so the slot never jams.
+   * Settle the last few metres onto the pad line: follow the line through the
+   * mark from a short look-ahead, crawl in without stalling, and snap to the
+   * exact pose once the body is inside the 6 cm / 0.02 rad window. A failed
+   * attempt reverses 1.2 m and tries once more; a second failure puts the
+   * exact pose down directly so the slot never jams.
    */
   updateDock(car, ai, station, dt) {
     const slot = station.slot;
@@ -695,23 +710,28 @@ export class GasStation {
     ai.dockTime = (ai.dockTime ?? 0) + dt;
     const distance = Math.hypot(car.position.x - slot.x, car.position.z - slot.z);
     const headingError = Math.atan2(Math.sin(slot.yaw - car.yaw), Math.cos(slot.yaw - car.yaw));
-    // Aim at the pad line, not the pad itself: the projection of the car onto
-    // the line through the pad along its yaw, plus three metres further along
-    // it. That pulls a laterally offset car back onto the line before it
-    // reaches the mark, where a fixed point beyond the pad would only
-    // converge at the far end of the crawl.
+    // Aim at the pad line: the projection of the car onto the line through
+    // the pad along its yaw, plus two metres further along it. The short
+    // look-ahead keeps the car tracking the line all the way to the mark.
     const forwardX = Math.sin(slot.yaw);
     const forwardZ = Math.cos(slot.yaw);
     const along = (car.position.x - slot.x) * forwardX + (car.position.z - slot.z) * forwardZ;
-    const aimX = slot.x + forwardX * (along + 3);
-    const aimZ = slot.z + forwardZ * (along + 3);
+    const aimX = slot.x + forwardX * (along + 2);
+    const aimZ = slot.z + forwardZ * (along + 2);
     const error = Math.atan2(aimX - car.position.x, aimZ - car.position.z) - car.yaw;
-    const desired = Math.min(2.2, distance * 0.9);
+    // Keep a small speed floor: the old distance-proportional crawl decayed
+    // to 0.02 m/s and stalled short of the mark with no steering authority
+    // left. The car now passes through the window while it can still turn.
+    const ahead = -along;
+    const desired = Math.max(0.9, Math.min(2.2, 0.3 + ahead * 0.7));
     // The approach controller brakes below 0.4 m/s and would stop short of a
     // 6 cm mark; the dock keeps a small deadband so the crawl stays reachable.
     const deadband = Math.max(0.03, desired * 0.3);
     const speed = car.speed;
-    if (speed > desired + deadband) {
+    if (ahead < -0.4) {
+      car.controls.throttle = 0;
+      car.controls.brake = 1;
+    } else if (speed > desired + deadband) {
       car.controls.throttle = 0;
       car.controls.brake = clamp((speed - desired) * 1.1, 0.2, 1);
     } else if (speed < desired - deadband) {
@@ -721,10 +741,10 @@ export class GasStation {
       car.controls.throttle = 0;
       car.controls.brake = 0;
     }
-    car.controls.steer = clamp(Math.atan2(Math.sin(error), Math.cos(error)) * 3.2, -1, 1);
+    car.controls.steer = clamp(Math.atan2(Math.sin(error), Math.cos(error)) * 5, -1, 1);
     car.controls.handbrake = false;
 
-    if (distance < 0.06 && Math.abs(headingError) < 0.04) {
+    if (distance < 0.06 && Math.abs(headingError) < 0.02) {
       this.settleAtPump(car, ai, station);
       return;
     }
@@ -732,7 +752,8 @@ export class GasStation {
       ai.dockTime = 0;
       ai.dockTries = (ai.dockTries ?? 0) + 1;
       if (ai.dockTries >= 2) {
-        this.settleAtPump(car, ai, station);
+        this.dockFallbacks += 1;
+        this.settleAtPump(car, ai, station, true);
       } else {
         ai.dockReverse = { time: 0, fromX: car.position.x, fromZ: car.position.z };
       }
@@ -740,8 +761,16 @@ export class GasStation {
   }
 
   /** Put the car exactly on the pad line and start its pump wait. */
-  settleAtPump(car, ai, station) {
+  settleAtPump(car, ai, station, fallback = false) {
     const slot = station.slot;
+    // Record the pre-snap error for QA and for the E2E evidence: a natural
+    // settle must land inside the 6 cm / 0.02 rad window, while the fallback
+    // is the never-jam fault path and must stay unused in normal play.
+    car.dockError = {
+      position: Math.hypot(car.position.x - slot.x, car.position.z - slot.z),
+      heading: Math.abs(Math.atan2(Math.sin(slot.yaw - car.yaw), Math.cos(slot.yaw - car.yaw))),
+      fallback,
+    };
     this.setExactPose(car, slot);
     car.controls.throttle = 0;
     car.controls.brake = 1;
