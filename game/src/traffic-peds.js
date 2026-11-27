@@ -130,6 +130,9 @@ export function spawnPed(traffic, { x, z, yaw = 0, mode = 'loop', target = null,
     smokeTimer: 0,
     sitting: false,
     seat: null,
+    mallLevel: 0,
+    floorY: null,
+    riding: null,
     mode: guard ? 'guard' : mode,
     target: target ?? { x, z },
     anchor: anchor ?? { x, z },
@@ -473,7 +476,10 @@ export function updatePeds(traffic, dt, elapsed) {
       ped.phase += dt * (ped.mode === 'cross' ? 7.2 : 4.9) * (ped.mode === 'cross' ? 1.15 : 1);
       ped.motion = damp(ped.motion, 1, 8, dt);
     }
-    ped.y = damp(ped.y, traffic.world.groundHeightAt(ped.x, ped.z), 15, dt);
+    if (!ped.riding) {
+      const base = Number.isFinite(ped.floorY) ? ped.floorY : traffic.world.groundHeightAt(ped.x, ped.z);
+      ped.y = damp(ped.y, base, 15, dt);
+    }
   }
 
   traffic.pedTimer -= dt;

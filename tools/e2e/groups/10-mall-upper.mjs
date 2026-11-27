@@ -1,5 +1,5 @@
-// Phase 3 mall checks: the real upper floor, its escalators, the player gate
-// and the sight-only slab.
+// Phase 3-4 mall checks: the real upper floor, its escalators, the player gate,
+// the sight-only slab and the shopper rides.
 export const groups = [
   {
     name: 'test 33: the mall has a solid upper floor and two escalators',
@@ -48,6 +48,61 @@ export const groups = [
         const seat = interactions.nearestSeat(upperSeat.x, upperSeat.z);
         check('test 33: the player is never offered an upper seat', !seat || seat.level !== 1,
           JSON.stringify(seat ? { level: seat.level, kind: seat.kind } : null));
+      }
+      return results;
+    },
+  },
+  {
+    name: 'test 34: a shopper rides up, walks, and rides down',
+    shot: 'mall-interior',
+    body: function mallRide() {
+      const results = [];
+      const check = (name, ok, detail = '') => {
+        results.push({ name, ok: ok === true, detail: ok === true ? '' : String(detail || '') });
+      };
+      const neon = window.__neon;
+      const life = neon?.debug?.mallLife;
+      const traffic = neon?.debug?.traffic;
+      const mall = neon?.debug?.world?.mall;
+      check('test 34: mall-life hooks are exposed', Boolean(life && traffic && mall));
+      if (!life || !traffic || !mall) return results;
+      life.reset();
+      const up = mall.escalators.find((run) => run.id === 'up');
+      const down = mall.escalators.find((run) => run.id === 'down');
+      check('test 34: both runs are exposed', Boolean(up && down));
+      if (!up || !down) return results;
+      const ped = life.spawnShopper(0);
+      check('test 34: a shopper spawned', Boolean(ped));
+      if (!ped) return results;
+      ped.route = [
+        { type: 'walk', x: up.entry.x, z: up.entry.z, level: 0 },
+        { type: 'escalator', id: 'up', entry: up.entry, exit: up.exit, level: 1 },
+        { type: 'walk', x: 54, z: 13, level: 1 },
+        { type: 'escalator', id: 'down', entry: down.entry, exit: down.exit, level: 0 },
+        { type: 'walk', x: 54, z: 2, level: 0 },
+      ];
+      ped.routeIndex = 0;
+      ped.target = { x: up.entry.x, z: up.entry.z };
+      let rode = false;
+      for (let i = 0; i < 200 && !rode; i += 1) {
+        neon.advance(0.1);
+        rode = Boolean(ped.riding);
+      }
+      check('test 34: the shopper starts riding', rode, JSON.stringify({ routeIndex: ped.routeIndex }));
+      for (let i = 0; i < 100 && ped.riding; i += 1) neon.advance(0.1);
+      check('test 34: the shopper reaches the upper floor', ped.mallLevel === 1 && Math.abs(ped.y - 4.5) < 0.05,
+        JSON.stringify({ level: ped.mallLevel, y: ped.y }));
+      for (let i = 0; i < 300 && ped.mallLevel === 1; i += 1) neon.advance(0.1);
+      check('test 34: the shopper comes back down', ped.mallLevel === 0 && ped.active === true,
+        JSON.stringify({ level: ped.mallLevel, active: ped.active }));
+      life.reset();
+      life.settle(25);
+      const seated = traffic.peds.find((entry) => entry.active && entry.mode === 'mall' && entry.sitting) ?? null;
+      if (seated) {
+        traffic.panic(seated.x, seated.z, 6);
+        check('test 34: panic frees a mall chair', seated.seat === null || seated.seat.occupant !== seated);
+      } else {
+        check('test 34: a seated shopper exists for the panic check', false, 'none seated');
       }
       return results;
     },
