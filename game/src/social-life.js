@@ -93,6 +93,9 @@ export class SocialLife {
     const occupants = [];
     for (let i = 0; i < spot.size; i += 1) {
       const place = this.placement(spot, i);
+      // Ring and row members stand away from the anchor, so each derived spot
+      // gets its own collider check and is simply skipped when it does not fit.
+      if (this.world.collides(place.x, place.z, 0.25)) continue;
       const ped = this.traffic.spawnPed({
         x: place.x,
         z: place.z,
@@ -156,7 +159,7 @@ export class SocialLife {
     // settling back onto the bench.
     ped.x = spot.x;
     ped.z = spot.z;
-    ped.y = this.traffic.world.groundHeightAt(ped.x, ped.z);
+    ped.y = this.world.groundHeightAt(ped.x, ped.z);
     const angle = this.rng.range(0, TAU);
     const reach = this.rng.range(1.2, 2.4);
     const x = spot.x + Math.cos(angle) * reach;
@@ -190,12 +193,14 @@ export class SocialLife {
       }
     }
 
-    if (this.traffic.sidewalkCount() >= this.traffic.sidewalkTarget) return;
     for (const spot of this._spots) {
       if (spot.occupants.some((ped) => ped.active && !ped.dead)) continue;
       const distance = Math.hypot(spot.x - px, spot.z - pz);
       if (distance < REFILL_MIN_DISTANCE || distance > REFILL_MAX_DISTANCE) continue;
       if (!this.spotValid(spot)) continue;
+      // Refuse a group that would overshoot the sidewalk budget instead of
+      // checking only the head count before spawning the whole group.
+      if (this.traffic.sidewalkCount() + spot.size > this.traffic.sidewalkTarget) return;
       this.fillSpot(spot);
       return;
     }
@@ -260,7 +265,7 @@ export class SocialLife {
         ped.yaw += Math.atan2(Math.sin(yaw - ped.yaw), Math.cos(yaw - ped.yaw)) * (1 - Math.exp(-6 * dt));
       }
       ped.phase += dt * 2.2;
-      ped.motion = damp(ped.motion, 0, 6, dt);
+      ped.motion = damp(ped.motion, 0.22, 6, dt);
       return false;
     }
 
@@ -268,16 +273,18 @@ export class SocialLife {
     ped.yaw = spot.facing;
     ped.phase += dt * 1.4;
     ped.motion = damp(ped.motion, 0, 6, dt);
-    ped.smokeTimer = (ped.smokeTimer ?? this.rng.range(1, 3)) - dt;
-    if (ped.smokeTimer <= 0) {
-      ped.smokeTimer = this.rng.range(2, 4);
-      this.traffic.player?.effects?.smokePuff(ped.x, ped.y + 1.25, ped.z, {
-        scale: 0.35,
-        life: 1.4,
-        color: 0x9a9a9a,
-        rise: 0.35,
-        rng: this.rng,
-      });
+    if (ped.smoking) {
+      ped.smokeTimer = (ped.smokeTimer ?? this.rng.range(1, 3)) - dt;
+      if (ped.smokeTimer <= 0) {
+        ped.smokeTimer = this.rng.range(2, 4);
+        this.traffic.player?.effects?.smokePuff(ped.x, ped.y + 1.25, ped.z, {
+          scale: 0.35,
+          life: 1.4,
+          color: 0x9a9a9a,
+          rise: 0.35,
+          rng: this.rng,
+        });
+      }
     }
     return false;
   }

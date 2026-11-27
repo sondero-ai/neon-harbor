@@ -111,6 +111,35 @@ export const groups = [
         traffic.panic(seated.x, seated.z, 8);
         check('test 32: panic frees the bench', seated.occupant === null, 'seat still occupied');
       }
+
+      // The refill budget holds a whole group back rather than overshooting
+      // the sidewalk target, and restoring the budget refills the same spot.
+      const refillSpot = social.spots.find((spot) => spot.id === 'mall-front-chat');
+      if (refillSpot) {
+        // Let the scheduled tick shed social peds beyond the despawn distance
+        // first, so that pass does not shrink the count the gate is measured
+        // against between saving and restoring the budget.
+        social.timer = 0;
+        social.update(0.6, neon.debug.player);
+        for (const ped of refillSpot.occupants) traffic.despawnPed(ped);
+        const target = traffic.sidewalkTarget;
+        traffic.sidewalkTarget = traffic.sidewalkCount() + 1;
+        social.timer = 0;
+        social.update(0.6, neon.debug.player);
+        check(
+          'test 32: the sidewalk budget blocks a refill that would overshoot',
+          refillSpot.occupants.filter((ped) => ped.active).length === 0,
+          JSON.stringify({ occupants: refillSpot.occupants.length, target: traffic.sidewalkTarget }),
+        );
+        traffic.sidewalkTarget = target;
+        social.timer = 0;
+        social.update(0.6, neon.debug.player);
+        const refilled = refillSpot.occupants.filter((ped) => ped.active && ped.mode === 'social').length;
+        check('test 32: a restored budget refills the chat spot', refilled >= 2, `refilled=${refilled}`);
+      } else {
+        check('test 32: the sidewalk budget blocks a refill that would overshoot', false, 'mall-front-chat spot missing');
+        check('test 32: a restored budget refills the chat spot', false, 'mall-front-chat spot missing');
+      }
       return results;
     },
   },

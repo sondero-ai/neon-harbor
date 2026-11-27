@@ -29,7 +29,7 @@ export class Crowd {
     // A shopping bag hangs from the right hand on the walk to the food court.
     const bagGeometry = new THREE.BoxGeometry(0.22, 0.2, 0.12);
     // A lit cigarette in the right hand; the tip points forward and slightly up.
-    const cigGeometry = new THREE.BoxGeometry(0.025, 0.025, 0.13);
+    const cigGeometry = new THREE.BoxGeometry(0.03, 0.03, 0.12);
     cigGeometry.translate(0, 0, 0.06);
 
     const makeMaterial = (roughness, metalness = 0.02) => new THREE.MeshStandardMaterial({ roughness, metalness });

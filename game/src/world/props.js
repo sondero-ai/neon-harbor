@@ -298,9 +298,12 @@ export function buildStreetBenches(world) {
 
     let bin = null;
     if (index % 2 === 0) {
-      bin = at(1.32, -0.08);
-      addBox(parts, 0.42, 0.6, 0.42, bin.x, baseY + 0.3, bin.z, 0x2f4a42, { ry: bench.yaw });
-      addBox(parts, 0.5, 0.06, 0.5, bin.x, baseY + 0.63, bin.z, 0x24352f, { ry: bench.yaw });
+      const candidate = at(1.32, -0.08);
+      if (!world.collides(candidate.x, candidate.z, 0.35)) {
+        bin = candidate;
+        addBox(parts, 0.42, 0.6, 0.42, bin.x, baseY + 0.3, bin.z, 0x2f4a42, { ry: bench.yaw });
+        addBox(parts, 0.5, 0.06, 0.5, bin.x, baseY + 0.63, bin.z, 0x24352f, { ry: bench.yaw });
+      }
     }
 
     const seats = [];

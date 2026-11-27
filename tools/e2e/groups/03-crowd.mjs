@@ -433,7 +433,9 @@ export const groups = [
 
       for (let i = 0; i < 120; i += 1) traffic.update(0.5, i * 0.5);
       const live = traffic.peds.filter((ped) => ped.active && !ped.dead);
-      const stuck = live.filter((ped) => overlaps(ped.x, ped.z, 0.26));
+      // A seated pedestrian is parked on a chair or bench whose own collider
+      // wraps the seat by design; the wall rule applies to walkers.
+      const stuck = live.filter((ped) => !ped.sitting && overlaps(ped.x, ped.z, 0.26));
       check(
         'test 12: after 60 simulated seconds no live pedestrian is inside a wall',
         stuck.length === 0,
