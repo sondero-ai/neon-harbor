@@ -442,9 +442,11 @@ export function updatePeds(traffic, dt, elapsed) {
 
     // A deflected step is not progress, and a target behind a wall can never
     // be reached. Either way the walker is wedged: it keeps counting through
-    // the short pause it takes after a failed step. Recovery re-aims it; if
-    // the new aim is clear, the next free step resets the timer.
-    const wedged = ped.blockedStep === true || ped.targetUnreachable === true;
+    // the short pause it takes after a failed step. A deliberately paused
+    // walker is resting, not stuck, so its stale target flag is ignored until
+    // it walks again. Recovery re-aims it; if the new aim is clear, the next
+    // free step resets the timer.
+    const wedged = ped.blockedStep === true || (ped.pause <= 0 && ped.targetUnreachable === true);
     if (moving && !wedged) {
       ped.blockedTime = 0;
     } else if (wedged && !ped.sitting && ped.mode !== 'social'
@@ -455,6 +457,8 @@ export function updatePeds(traffic, dt, elapsed) {
         traffic.recoverPed(ped);
         ped.blockedTime = 0;
         ped.blockedStep = false;
+        ped.targetUnreachable = false;
+        ped.checkedTarget = null;
       }
     } else {
       ped.blockedTime = 0;
