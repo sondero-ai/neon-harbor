@@ -51,7 +51,7 @@ function addCollider(world, kind, minX, maxX, minZ, maxZ, maxY) {
 function addArrow(parts, x, z, y) {
   addBox(parts, 0.24, 0.012, 1.2, x, y, z, 0xf2ead7);
   for (const side of [-1, 1]) {
-    addBox(parts, 0.6, 0.012, 0.16, x + side * 0.18, y, z + 0.56, 0xf2ead7, { ry: -side * 0.6 });
+    addBox(parts, 0.6, 0.012, 0.16, x + side * 0.18, y, z + 0.56, 0xf2ead7, { ry: side * 0.6 });
   }
 }
 
