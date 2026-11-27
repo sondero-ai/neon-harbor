@@ -10,6 +10,13 @@ const _origin = new THREE.Vector3();
 const _direction = new THREE.Vector3();
 const _hit = new THREE.Vector3();
 
+// Movement tests read world.colliders alone; sight queries also see the
+// sight-only boxes (the mall upper slab and its railings).
+function* allRayBoxes(world) {
+  yield* world.colliders;
+  for (const box of world.sightColliders ?? []) yield box;
+}
+
 export function onBlock(world, x, z) {
   for (const cx of BLOCK_CENTERS_X) {
     if (Math.abs(x - cx) > BLOCK_HALF) continue;
@@ -119,7 +126,7 @@ export function raycast(world, origin, direction, maxDistance = 120) {
   const invX = direction.x !== 0 ? 1 / direction.x : 1e9;
   const invY = direction.y !== 0 ? 1 / direction.y : 1e9;
   const invZ = direction.z !== 0 ? 1 / direction.z : 1e9;
-  for (const box of world.colliders) {
+  for (const box of allRayBoxes(world)) {
     let tMin = 0;
     let tMax = maxDistance;
     let axis = 0;
@@ -193,7 +200,7 @@ export function clipCamera(world, from, to, radius, out) {
   if (length < 1e-4) return out;
   _direction.divideScalar(length);
   let nearest = length;
-  for (const box of world.colliders) {
+  for (const box of allRayBoxes(world)) {
     const hit = segmentHit(from, _direction, length, box, radius);
     if (hit !== null && hit < nearest) nearest = hit;
   }

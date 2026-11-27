@@ -26,6 +26,7 @@ export class Interactions {
     let best = null;
     let bestDistance = SEAT_REACH;
     for (const seat of this.world.seats ?? []) {
+      if (seat.playerSeat === false) continue;
       if (seat.occupant && seat.occupant !== 'player') continue;
       const distance = Math.hypot(seat.x - x, seat.z - z);
       if (distance < bestDistance) {
