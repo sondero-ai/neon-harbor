@@ -12,7 +12,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { WORLD } from './config.js';
 import { quoteService } from './fuel.js';
-import { makeSignTexture, mergeGeometries } from './geo.js';
+import { makePaintDecal, makeSignTexture, mergeGeometries } from './geo.js';
 import { addBox, addCylinder, basicMaterial, material } from './world-kit.js';
 
 const clamp = THREE.MathUtils.clamp;
@@ -20,12 +20,12 @@ const clamp = THREE.MathUtils.clamp;
 export const STATION_BOUNDS = { minX: -128, maxX: -88, minZ: -20, maxZ: 20 };
 export const STATION_LABEL = 'SOLANO FUEL';
 export const PUMP_POINTS = [
-  { x: -97.2, z: -8 },
-  { x: -97.2, z: 8 },
+  { x: -100, z: -8 },
+  { x: -100, z: 8 },
 ];
 export const PUMP_SLOTS = [
-  { x: -96.5, z: -11, yaw: -Math.PI / 2, pump: 0 },
-  { x: -96.5, z: 11, yaw: -Math.PI / 2, pump: 1 },
+  { x: -100, z: -10, yaw: -Math.PI / 2, pump: 0 },
+  { x: -100, z: 10, yaw: -Math.PI / 2, pump: 1 },
 ];
 
 const GROUND = WORLD.sidewalkHeight;
@@ -45,6 +45,14 @@ const CANOPY = { minX: -108, maxX: -92, minZ: -10, maxZ: 10, y: 4.7 };
 
 function addCollider(world, kind, minX, maxX, minZ, maxZ, maxY) {
   world.colliders.push({ kind, minX, maxX, minZ, maxZ, minY: 0, maxY });
+}
+
+/** Paint a north-pointing arrow: a shaft with two chevron arms at its head. */
+function addArrow(parts, x, z, y) {
+  addBox(parts, 0.24, 0.012, 1.2, x, y, z, 0xf2ead7);
+  for (const side of [-1, 1]) {
+    addBox(parts, 0.6, 0.012, 0.16, x + side * 0.18, y, z + 0.56, 0xf2ead7, { ry: -side * 0.6 });
+  }
 }
 
 function signMesh({ title, sub, color, accent, bg, width = 512, height = 160, planeWidth = 10, planeHeight = 1 }) {
@@ -205,6 +213,14 @@ export class GasStation {
     for (const x of [-94.1, -89.9]) {
       addBox(paint, 0.08, 0.012, 37, x, GROUND + 0.016, 0, 0xd8cbb2);
     }
+    // Dashed centre line down the service lane, one cream dash every 2 m.
+    for (let z = -16; z <= 16; z += 2) {
+      addBox(paint, 0.14, 0.012, 1, -92, GROUND + 0.016, z, 0xf2ead7);
+    }
+    // Forward arrows up the entry run and down the exit run, all pointing north.
+    for (const z of [-16, -12, -8, 8, 12, 16]) {
+      addArrow(paint, -92, z, GROUND + 0.018);
+    }
     // Painted entry and exit chevrons on the road.
     for (const [z, side] of [[-18, -1], [18, 1]]) {
       addBox(paint, 1.5, 0.012, 0.16, -84.6, 0.025, z + side * -0.55, 0xf2ead7, { ry: 0.55 * side });
@@ -220,6 +236,30 @@ export class GasStation {
       }
       addBox(paint, 0.14, 0.012, 2.2, slot.x - 2.45, GROUND + 0.017, slot.z, 0xf2ead7);
     }
+    // Ground decals spelling ENTER at the south cut and EXIT at the north cut.
+    // Both lie flat on the outer lane, their text upright for a viewer on the
+    // road, so the exit repeats the entry's rotation instead of mirroring it.
+    const addPaintDecal = (title, name, z) => {
+      const decal = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.2, 1.6),
+        new THREE.MeshBasicMaterial({
+          map: makePaintDecal({ title }),
+          transparent: true,
+          depthWrite: false,
+          toneMapped: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+        }),
+      );
+      decal.name = name;
+      decal.rotation.x = -Math.PI / 2;
+      decal.rotation.z = Math.PI / 2;
+      decal.position.set(-86.0, 0.03, z);
+      group.add(decal);
+      return decal;
+    };
+    addPaintDecal('ENTER', 'solano-enter-decal', -18);
+    addPaintDecal('EXIT', 'solano-exit-decal', 18);
 
     // ---------------------------------------------------------------- merging
     const merge = (parts, meshMaterial, { cast = true, receive = true } = {}) => {
@@ -419,12 +459,13 @@ export class GasStation {
         { x: slot.x, z: slot.z },
       ];
     }
-    // Pump 1 is 22 m north of the entry; stay east of the east canopy columns
-    // until the open stretch, then take a long diagonal onto the pad.
+    // Pump 1 is 22 m north of the entry. The direct diagonal to the pad would
+    // clip the north island's east end, so stay east of the canopy columns
+    // until the pad's z, then turn west onto it.
     return [
       { x: -89, z: -19 },
       { x: -90.4, z: -9 },
-      { x: -90.4, z: 4 },
+      { x: -90.4, z: 10.6 },
       { x: slot.x, z: slot.z },
     ];
   }

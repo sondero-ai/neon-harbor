@@ -170,13 +170,13 @@ export const groups = [
       check('test 27: the forecourt has two pumps and two slots', station.pumps.length === 2 && station.slots.length === 2,
         JSON.stringify({ pumps: station.pumps.length, slots: station.slots.length }));
       check('test 27: a stopped car is within reach of a nozzle',
-        Boolean(station.atPump({ x: -96.5, z: -11 }, 3.5)) && Boolean(station.atPump({ x: -96.5, z: 11 }, 3.5)),
+        Boolean(station.atPump({ x: -100, z: -10 }, 3.5)) && Boolean(station.atPump({ x: -100, z: 10 }, 3.5)),
         'no nozzle within 3.5 m of a slot');
       check('test 27: the kiosk is solid', world.collides(-120, 0, 0.4) === true);
       check('test 27: both pump islands are solid', world.collides(-100, -8, 0.4) === true && world.collides(-100, 8, 0.4) === true);
       check('test 27: the canopy columns are solid', world.collides(-107.5, -9, 0.4) === true && world.collides(-92.5, 9, 0.4) === true);
       check('test 27: the pump slots are clear for a car',
-        world.collides(-96.5, -11, 0.9) === false && world.collides(-96.5, 11, 0.9) === false);
+        world.collides(-100, -10, 0.9) === false && world.collides(-100, 10, 0.9) === false);
       check('test 27: the service lane and both curb cuts are clear',
         world.collides(-92, -15, 1.2) === false && world.collides(-92, 15, 1.2) === false
           && world.collides(-88, -18, 1.2) === false && world.collides(-88, 18, 1.2) === false);
@@ -193,7 +193,7 @@ export const groups = [
       // A ?shot= page suppresses toasts for the capture; this group asserts them.
       hud.suppressToasts = false;
 
-      const car = vehicles.spawn('sedan', { x: -96.5, z: -11, yaw: -Math.PI / 2, fuel: 0.4 });
+      const car = vehicles.spawn('sedan', { x: -100, z: -10, yaw: -Math.PI / 2, fuel: 0.4 });
       car.condition = 0.5;
       player.enterVehicle(car);
       neon.advance(1 / 60);
@@ -218,7 +218,7 @@ export const groups = [
       key('keyup', 'KeyF');
       check('test 27: F still exits at a pump and does not service', player.driving === null);
 
-      const poor = vehicles.spawn('muscle', { x: -96.5, z: 11, yaw: -Math.PI / 2, fuel: 0.5 });
+      const poor = vehicles.spawn('muscle', { x: -100, z: 10, yaw: -Math.PI / 2, fuel: 0.5 });
       player.enterVehicle(poor);
       player.cash = 20;
       neon.advance(1 / 60);
