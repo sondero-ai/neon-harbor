@@ -4,7 +4,9 @@
 // in-game minutes, and leave through the other door. Everything is driven by
 // the existing crowd: each shopper is a normal traffic pedestrian with mode
 // 'mall' and a route, so panic, death, loot and the crowd renderer all keep
-// working without a second crowd system.
+// working without a second crowd system. Upper-floor routes follow a ring
+// corridor around the atrium hole, because walking is 2D and the upper slab is
+// sight-only: a straight leg between the bands would cross the void.
 
 import { CLOCK_MINUTES_PER_SECOND } from './config.js';
 import { periodAt } from './environment.js';
@@ -37,6 +39,88 @@ const DOOR_INSIDE = [
   { x: 54, z: 14.4 },
   { x: 54, z: 1.6 },
 ];
+
+// The upper slab is a ring around the atrium hole. Walking is 2D and the slab
+// and its railings are sight-only, so a straight leg between the escalator
+// landings and the upper picks would cut across the void. Every upper leg is
+// therefore routed along this corridor tree, whose lines stay clear of the
+// ground-floor props that the pedestrian collision still applies one level up:
+// the back corridor runs west-east above the shops, the east and front
+// corridors mirror it, and a short west spur reaches the west bench.
+const ATRIUM = { minX: 46, maxX: 60, minZ: 4, maxZ: 11.5 };
+const RING_NODES = [
+  { x: 45.1, z: 13.2 }, // back corridor, west end
+  { x: 62.5, z: 13.2 }, // back corridor, east end
+  { x: 62.5, z: 2.6 }, // front corridor, east end
+  { x: 45.1, z: 2.6 }, // front corridor, west end
+  { x: 45.1, z: 9.5 }, // west spur, under the west bench
+];
+const RING_EDGES = [[0, 1], [1, 2], [2, 3], [0, 4]];
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+/** Snap an upper-floor point onto the walkable corridor tree. */
+function ringAnchor(x, z) {
+  if (z < ATRIUM.minZ) return { x: clamp(x, 45.1, 62.5), z: 2.6, edge: [2, 3] };
+  if (x > ATRIUM.maxX) return { x: 62.5, z: clamp(z, 2.6, 13.2), edge: [1, 2] };
+  if (x < ATRIUM.minX) return { x: 45.1, z: clamp(z, 9.5, 13.2), edge: [0, 4] };
+  return { x: clamp(x, 45.1, 62.5), z: 13.2, edge: [0, 1] };
+}
+
+/** Shortest path along the corridor tree between two anchors. */
+function corridorPath(from, to) {
+  const start = ringAnchor(from.x, from.z);
+  const goal = ringAnchor(to.x, to.z);
+  const nodes = [...RING_NODES, { x: start.x, z: start.z }, { x: goal.x, z: goal.z }];
+  const startIndex = RING_NODES.length;
+  const goalIndex = startIndex + 1;
+  const edges = [...RING_EDGES];
+  for (const endpoint of start.edge) edges.push([startIndex, endpoint]);
+  for (const endpoint of goal.edge) edges.push([goalIndex, endpoint]);
+  const distance = nodes.map(() => Infinity);
+  const previous = nodes.map(() => -1);
+  const done = new Set();
+  distance[startIndex] = 0;
+  while (done.size < nodes.length) {
+    let current = -1;
+    for (let i = 0; i < nodes.length; i += 1) {
+      if (done.has(i)) continue;
+      if (current === -1 || distance[i] < distance[current]) current = i;
+    }
+    if (current === -1 || !Number.isFinite(distance[current])) break;
+    done.add(current);
+    for (const [a, b] of edges) {
+      const next = a === current ? b : b === current ? a : -1;
+      if (next === -1 || done.has(next)) continue;
+      const weight = Math.hypot(nodes[a].x - nodes[b].x, nodes[a].z - nodes[b].z);
+      if (distance[current] + weight < distance[next]) {
+        distance[next] = distance[current] + weight;
+        previous[next] = current;
+      }
+    }
+  }
+  const path = [];
+  for (let index = goalIndex; index !== -1; index = previous[index]) path.push(nodes[index]);
+  path.reverse();
+  return { start, goal, points: path.map((node) => ({ x: node.x, z: node.z })) };
+}
+
+/** Corridor legs that take a shopper from one upper stop to the next. */
+function upperLegs(from, to) {
+  const { start, goal, points } = corridorPath(from, to);
+  const legs = [];
+  const push = (point) => {
+    const last = legs[legs.length - 1];
+    if (last && Math.hypot(last.x - point.x, last.z - point.z) < 0.05) return;
+    legs.push(point);
+  };
+  if (Math.hypot(start.x - from.x, start.z - from.z) > 0.05) push({ x: start.x, z: start.z });
+  for (const point of points.slice(1)) push(point);
+  if (Math.hypot(to.x - goal.x, to.z - goal.z) > 0.05) push({ x: to.x, z: to.z });
+  return legs;
+}
 
 export class MallLife {
   constructor(traffic, mall, environment = null) {
@@ -135,7 +219,7 @@ export class MallLife {
     return picks;
   }
 
-  makeRoute(fromDoor, toDoor) {
+  makeRoute(toDoor) {
     const up = this.mall?.escalators?.find((run) => run.id === 'up');
     const down = this.mall?.escalators?.find((run) => run.id === 'down');
     const route = [];
@@ -144,7 +228,12 @@ export class MallLife {
     if (up && down && this.rng.chance(0.4)) {
       route.push({ type: 'walk', x: up.entry.x, z: up.entry.z, level: 0 });
       route.push({ type: 'escalator', id: 'up', entry: up.entry, exit: up.exit, level: 1 });
-      route.push(...this.pickN(UPPER_WAYPOINTS, 2).map((p) => ({ type: 'walk', ...p, level: 1 })));
+      const stops = [up.exit, ...this.pickN(UPPER_WAYPOINTS, 2), down.entry];
+      for (let i = 1; i < stops.length; i += 1) {
+        for (const point of upperLegs(stops[i - 1], stops[i])) {
+          route.push({ type: 'walk', x: point.x, z: point.z, level: 1 });
+        }
+      }
       route.push({ type: 'escalator', id: 'down', entry: down.entry, exit: down.exit, level: 0 });
     }
     route.push(...this.pickN(WAYPOINTS, 1).map((p) => ({ type: 'walk', ...p, level: 0 })));
@@ -155,7 +244,7 @@ export class MallLife {
   spawnShopper(fromDoor = null) {
     const entry = fromDoor === null ? (this.rng.chance(0.5) ? 0 : 1) : fromDoor;
     const door = DOOR_INSIDE[entry];
-    const route = this.makeRoute(entry, entry === 0 ? 1 : 0);
+    const route = this.makeRoute(entry === 0 ? 1 : 0);
     const ped = this.traffic.spawnPed({
       x: door.x,
       z: door.z,
@@ -256,13 +345,16 @@ export class MallLife {
       ped.motion = 0;
       if (t >= 1) {
         ped.riding = null;
-        ped.mallLevel = run.exit.y > run.entry.y ? 1 : 0;
-        ped.floorY = ped.mallLevel === 1 ? 4.5 : 0.16;
+        this.setLevel(ped, run.exit.y > run.entry.y ? 1 : 0);
         ped.x = run.exit.x;
         ped.z = run.exit.z;
         ped.y = ped.floorY;
         ped.routeIndex += 1;
-        ped.target = ped.route[ped.routeIndex] ? { ...ped.route[ped.routeIndex] } : ped.target;
+        const next = ped.route[ped.routeIndex];
+        if (next && next.type !== 'escalator') {
+          this.setLevel(ped, next.level ?? ped.mallLevel);
+          ped.target = { ...next };
+        }
       }
       return false;
     }
@@ -282,24 +374,44 @@ export class MallLife {
     const waypoint = ped.route[ped.routeIndex];
     if (waypoint.type === 'escalator') {
       const run = this.mall.escalators.find((entry) => entry.id === waypoint.id);
-      if (run) {
-        ped.riding = { run, t: 0 };
+      const originLevel = run && run.entry.y > 1 ? 1 : 0;
+      if (!run || ped.mallLevel !== originLevel) {
+        // Unknown run, or a leg left over from an interrupted ride: skip it
+        // instead of writing a target without x/z.
+        ped.routeIndex += 1;
+        if (ped.routeIndex >= ped.route.length) {
+          this.traffic.despawnPed(ped);
+          return false;
+        }
+        const next = ped.route[ped.routeIndex];
+        if (next.type !== 'escalator') {
+          this.setLevel(ped, next.level ?? 0);
+          ped.target = { ...next };
+        }
         return false;
       }
-      ped.routeIndex += 1;
-      if (ped.routeIndex >= ped.route.length) {
-        this.traffic.despawnPed(ped);
-        return false;
+      const distance = Math.hypot(ped.x - run.entry.x, ped.z - run.entry.z);
+      if (distance > 0.6) {
+        // Board only from the foot of the run: walk to the landing first, so
+        // a route leg that starts on another band never teleports the rider.
+        if (!ped.target || ped.target.x !== run.entry.x || ped.target.z !== run.entry.z) {
+          ped.target = { x: run.entry.x, z: run.entry.z };
+        }
+        return this.traffic.walkToward(ped, ped.speed, dt);
       }
-      ped.target = { ...ped.route[ped.routeIndex] };
+      ped.riding = { run, t: 0 };
+      return false;
     }
     const moving = this.traffic.walkToward(ped, ped.speed, dt);
     if (moving) return true;
 
-    // Reached a waypoint: a shopper near the food court or the upper benches
-    // may take a chair on its current floor.
-    if (ped.x > 55 && this.rng.chance(0.55)) {
-      const seat = this.freeSeatNear(ped.x, ped.z, 12, ped.mallLevel);
+    // Reached a waypoint: a shopper may take a free chair on its own floor,
+    // unless the waypoint is the exit door. The ground reach keeps seating by
+    // the food court; the shorter upper reach seats only the bench it walked
+    // past, so the walk back stays on the same band.
+    if (ped.routeIndex < ped.route.length - 1 && this.rng.chance(0.55)) {
+      const reach = ped.mallLevel === 1 ? 2 : 5;
+      const seat = this.freeSeatNear(ped.x, ped.z, reach, ped.mallLevel);
       if (seat && this.seatPed(ped, seat)) return false;
     }
     ped.routeIndex += 1;
@@ -309,6 +421,7 @@ export class MallLife {
     }
     const next = ped.route[ped.routeIndex];
     if (next.type !== 'escalator') {
+      this.setLevel(ped, next.level ?? 0);
       ped.target = { ...next };
       ped.pause = this.rng.range(0.2, 1.0);
     }

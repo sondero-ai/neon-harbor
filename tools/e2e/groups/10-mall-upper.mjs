@@ -104,6 +104,68 @@ export const groups = [
       } else {
         check('test 34: a seated shopper exists for the panic check', false, 'none seated');
       }
+
+      // Review Focus #2: a panic interrupts the ride at the nearer landing and
+      // the shopper never resumes from the frozen t.
+      life.reset();
+      const rider = life.spawnShopper(0);
+      rider.route = [
+        { type: 'walk', x: up.entry.x, z: up.entry.z, level: 0 },
+        { type: 'escalator', id: 'up', entry: up.entry, exit: up.exit, level: 1 },
+        { type: 'walk', x: 54, z: 13, level: 1 },
+        { type: 'escalator', id: 'down', entry: down.entry, exit: down.exit, level: 0 },
+        { type: 'walk', x: 54, z: 2, level: 0 },
+      ];
+      rider.routeIndex = 0;
+      rider.target = { x: up.entry.x, z: up.entry.z };
+      for (let i = 0; i < 200 && !(rider.riding && rider.riding.t >= 0.4); i += 1) neon.advance(0.1);
+      const panickedMidRide = Boolean(rider.riding);
+      if (panickedMidRide) traffic.panic(rider.x, rider.z, 6);
+      check('test 34: panic stops a ride at the nearer landing',
+        panickedMidRide && rider.riding === null && rider.mallLevel === 0 && Math.abs(rider.y - 0.16) < 0.05,
+        JSON.stringify({ riding: Boolean(rider.riding), level: rider.mallLevel, y: rider.y }));
+      neon.advance(1);
+      check('test 34: a panicked rider never resumes the frozen ride',
+        rider.riding === null && rider.mallLevel === 0 && Math.abs(rider.y - 0.16) < 0.05,
+        JSON.stringify({ riding: Boolean(rider.riding), level: rider.mallLevel, y: rider.y }));
+
+      // Review Focus #2: a corpse drops to a landing instead of hanging mid-shaft.
+      life.reset();
+      const victim = life.spawnShopper(0);
+      victim.route = [
+        { type: 'walk', x: up.entry.x, z: up.entry.z, level: 0 },
+        { type: 'escalator', id: 'up', entry: up.entry, exit: up.exit, level: 1 },
+        { type: 'walk', x: 54, z: 13, level: 1 },
+      ];
+      victim.routeIndex = 0;
+      victim.target = { x: up.entry.x, z: up.entry.z };
+      for (let i = 0; i < 200 && !(victim.riding && victim.riding.t >= 0.4); i += 1) neon.advance(0.1);
+      const killedMidRide = Boolean(victim.riding);
+      if (killedMidRide) traffic.applyPlayerHit({ ped: victim, headshot: false }, 500);
+      neon.advance(2 / 60);
+      check('test 34: a shopper killed mid-ride drops to a floor',
+        killedMidRide && victim.dead === true && victim.riding === null && victim.y < 0.5,
+        JSON.stringify({ dead: victim.dead, riding: Boolean(victim.riding), y: victim.y }));
+
+      // Review Focus #2: an upstairs panic keeps the shopper on the upper slab.
+      life.reset();
+      const walker = life.spawnShopper(0);
+      walker.mallLevel = 1;
+      walker.floorY = 4.5;
+      walker.y = 4.5;
+      walker.x = 48;
+      walker.z = 12.5;
+      walker.route = [
+        { type: 'walk', x: 48, z: 12.5, level: 1 },
+        { type: 'walk', x: 55, z: 12.5, level: 1 },
+      ];
+      walker.routeIndex = 0;
+      walker.target = { x: 55, z: 12.5 };
+      traffic.panic(walker.x, walker.z, 6);
+      neon.advance(1);
+      check('test 34: an upstairs panic keeps the shopper on the slab',
+        walker.y > 4.2 && walker.mallLevel === 1,
+        JSON.stringify({ y: walker.y, level: walker.mallLevel, fleeing: walker.fleeTimer > 0 }));
       return results;
     },
   },

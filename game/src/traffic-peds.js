@@ -197,11 +197,48 @@ export function setNextCorner(traffic, ped) {
   ped.target = { x: ped.blockX + corner[0], z: ped.blockZ + corner[1] };
 }
 
-/** Stand a seated pedestrian up and free the chair for anyone else. */
+/**
+ * Stop an interrupted escalator ride at the nearer landing (below half the run
+ * the shopper steps back to the entry, above half it steps off at the exit),
+ * so a panicking, dying or despawned shopper never keeps a frozen ride and
+ * never hangs mid-shaft. The rest of the route is trimmed to the next walk leg
+ * on that landing's floor; a shopper with no such leg left is retired by the
+ * mall update instead of walking a level it is not on.
+ */
+function stopRide(ped) {
+  if (!ped.riding) return;
+  const run = ped.riding.run;
+  const landing = ped.riding.t < 0.5 ? run.entry : run.exit;
+  ped.riding = null;
+  ped.x = landing.x;
+  ped.z = landing.z;
+  ped.mallLevel = landing.y > 1 ? 1 : 0;
+  ped.floorY = ped.mallLevel === 1 ? 4.5 : 0.16;
+  ped.y = ped.floorY;
+  ped.motion = 0;
+  if (!ped.route) return;
+  if (ped.routeIndex < ped.route.length && ped.route[ped.routeIndex].type === 'escalator') {
+    ped.routeIndex += 1;
+  }
+  while (ped.routeIndex < ped.route.length) {
+    const waypoint = ped.route[ped.routeIndex];
+    if (waypoint.type === 'walk' && (waypoint.level ?? 0) === ped.mallLevel) break;
+    ped.routeIndex += 1;
+  }
+  if (ped.routeIndex < ped.route.length) {
+    ped.target = { ...ped.route[ped.routeIndex] };
+    ped.pause = 0;
+  } else {
+    ped.target = { x: ped.x, z: ped.z };
+  }
+}
+
+/** Stand a seated pedestrian up, free the chair and step off an escalator. */
 export function releasePedSeat(traffic, ped) {
   if (ped.seat && ped.seat.occupant === ped) ped.seat.occupant = null;
   ped.seat = null;
   ped.sitting = false;
+  stopRide(ped);
 }
 
 export function despawnPed(traffic, ped) {
@@ -407,7 +444,10 @@ export function updatePeds(traffic, dt, elapsed) {
       traffic.walkToward(ped, ped.speed * FLEE_SPEED, dt);
       ped.phase += dt * 7;
       ped.motion = damp(ped.motion, 1, 8, dt);
-      ped.y = damp(ped.y, traffic.world.groundHeightAt(ped.x, ped.z), 15, dt);
+      // Flee on the floor the shopper is on, not the ground under it: an
+      // upstairs panic must not sink through the slab.
+      const fleeBase = Number.isFinite(ped.floorY) ? ped.floorY : traffic.world.groundHeightAt(ped.x, ped.z);
+      ped.y = damp(ped.y, fleeBase, 15, dt);
       if (ped.fleeTimer <= 0) {
         if (ped.fleeResumeTarget) {
           ped.target = { ...ped.fleeResumeTarget };
