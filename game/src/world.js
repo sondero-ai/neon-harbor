@@ -37,6 +37,7 @@ import {
   buildBeachProps,
   buildPylonSign,
   buildSigns,
+  buildStreetBenches,
   buildStreetlights,
   buildVegetation,
 } from './world/props.js';
@@ -79,6 +80,8 @@ export class World {
     // the mall. Each seat is { x, z, y, yaw, kind, occupant }; occupant is
     // 'player' or a crowd pedestrian, and a free seat has occupant null.
     this.seats = [];
+    // Street benches that survived the build: { index, x, z, yaw, seats }.
+    this.streetBenches = [];
     this.mall = null;
     this.buildings = [];
     this.neonSigns = [];
@@ -106,6 +109,7 @@ export class World {
     buildBoats(this);
     buildVegetation(this);
     buildStreetlights(this);
+    buildStreetBenches(this);
     buildSigns(this);
     buildClouds(this);
     this.finishMergedMeshes();

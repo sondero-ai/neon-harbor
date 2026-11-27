@@ -57,6 +57,7 @@ export class Traffic {
     this.player = player;
     this.police = null;
     this.mallLife = null;
+    this.socialLife = null;
     this.gasStation = null;
     this.onPedDeath = null;
     this.onArmedHostile = null;

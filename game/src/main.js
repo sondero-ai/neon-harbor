@@ -26,6 +26,7 @@ import { Vehicles } from './vehicle-fleet.js';
 import { Interactions } from './interactions.js';
 import { Traffic } from './traffic.js';
 import { MallLife } from './mall-life.js';
+import { SocialLife } from './social-life.js';
 import { ParkingLot } from './parking.js';
 import { MallRobbery } from './robbery.js';
 import { Input } from './input.js';
@@ -172,6 +173,8 @@ class Game {
     this.player.traffic = this.traffic;
     this.mallLife = new MallLife(this.traffic, this.world.mall, this.environment);
     this.traffic.mallLife = this.mallLife;
+    this.socialLife = new SocialLife(this.traffic, this.world);
+    this.traffic.socialLife = this.socialLife;
     this.police = new Police(this.scene, this.world, this.vehicles, this.player, this.traffic, this.effects, this.audio, {
       onDown: (type) => this.beginDown(type),
     });
@@ -469,6 +472,7 @@ class Game {
     this.spawnOpeningCars();
     this.traffic.seedAmbient(this.player, { spawnBeach });
     this.mallLife?.reset();
+    this.socialLife?.reset();
     this.robbery?.reset();
     this.parking?.reset(this.environment.minutes);
     this.gasStation?.reset();
@@ -635,6 +639,7 @@ class Game {
           if (!this.hud.suppressToasts) this.hud.toast = { title: 'LOW FUEL', sub: 'FIND A SOLANO FUEL STATION', life: 3 };
         }
         this.mallLife.update(dt, this.environment.minutes);
+        this.socialLife.update(dt, this.player);
         this.traffic.update(dt, this.simTime);
         this.parking.update(dt, this.environment.minutes);
         this.robbery.update(dt);
@@ -789,6 +794,7 @@ try {
       parking: game.parking,
       gasStation: game.gasStation,
       mallLife: game.mallLife,
+      socialLife: game.socialLife,
       robbery: game.robbery,
       police: game.police,
       missions: game.missions,

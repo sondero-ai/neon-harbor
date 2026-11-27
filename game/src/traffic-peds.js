@@ -64,7 +64,7 @@ const pants = [0x252334, 0x3a3340, 0x2d3f4a, 0x51463c, 0x1d222c, 0x5d5548];
 const skins = [0xb87a60, 0x8c5a44, 0xd9a37c, 0x6e4636, 0xc28d6a, 0x9c6c50];
 const hairs = [0x24161c, 0x3b241c, 0x17141a, 0x6b4a2c, 0x8f8272, 0x4a2b33];
 
-export function spawnPed(traffic, { x, z, yaw = 0, mode = 'loop', target = null, anchor = null, phase = null, armed = null, guard = false, bag = false, valet = false }) {
+export function spawnPed(traffic, { x, z, yaw = 0, mode = 'loop', target = null, anchor = null, phase = null, armed = null, guard = false, bag = false, valet = false, smoking = false, social = null }) {
   let slot = -1;
   for (let i = 0; i < MAX_PEDS; i += 1) {
     if (!traffic.peds.some((ped) => ped.active && ped.slot === i)) {
@@ -125,6 +125,9 @@ export function spawnPed(traffic, { x, z, yaw = 0, mode = 'loop', target = null,
     guard: Boolean(guard),
     valet: Boolean(valet),
     bag: Boolean(bag),
+    smoking: Boolean(smoking),
+    social,
+    smokeTimer: 0,
     sitting: false,
     seat: null,
     mode: guard ? 'guard' : mode,
@@ -424,6 +427,8 @@ export function updatePeds(traffic, dt, elapsed) {
       }
     } else if (ped.mode === 'mall') {
       moving = traffic.mallLife ? traffic.mallLife.updatePed(ped, dt) : false;
+    } else if (ped.mode === 'social') {
+      moving = traffic.socialLife ? traffic.socialLife.updatePed(ped, dt) : false;
     } else if (ped.mode === 'idle' || ped.mode === 'walk') {
       moving = traffic.walkToward(ped, ped.speed, dt);
       if (!moving) {

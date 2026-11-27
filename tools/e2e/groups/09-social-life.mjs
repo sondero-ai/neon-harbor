@@ -71,4 +71,47 @@ export const groups = [
       return results;
     },
   },
+  {
+    name: 'test 32: the sidewalk has chat groups, benches and smokers',
+    shot: 'street',
+    body: function socialLife() {
+      const results = [];
+      const check = (name, ok, detail = '') => {
+        results.push({ name, ok: ok === true, detail: ok === true ? '' : String(detail || '') });
+      };
+      const neon = window.__neon;
+      const traffic = neon?.debug?.traffic;
+      const social = neon?.debug?.socialLife;
+      const world = neon?.debug?.world;
+      check('test 32: social hooks are exposed', Boolean(traffic && social && world));
+      if (!traffic || !social || !world) return results;
+      social.reset();
+      social.settle();
+      const active = traffic.peds.filter((ped) => ped.active && ped.mode === 'social');
+      check('test 32: at least twelve social pedestrians spawn', active.length >= 12, `active=${active.length}`);
+      check('test 32: the crowd has a cigarette part', Boolean(traffic.crowd.meshes.cig)
+        && traffic.crowd.meshes.cig.instanceMatrix.count === 168, 'cig mesh missing');
+      check('test 32: at least one street bench is occupied',
+        world.seats.some((seat) => seat.kind === 'street' && seat.occupant && seat.occupant.mode === 'social'));
+      const smokers = active.filter((ped) => ped.smoking);
+      check('test 32: at least one pedestrian is smoking', smokers.length >= 1, `smokers=${smokers.length}`);
+      const chat = social.spots.find((spot) => spot.kind === 'chat' && spot.occupants.length >= 2);
+      check('test 32: a chat group exists', Boolean(chat));
+      if (chat) {
+        const [a, b] = chat.occupants;
+        const facing = (ped, other) => {
+          const yaw = Math.atan2(other.x - ped.x, other.z - ped.z);
+          return Math.cos(ped.yaw - yaw);
+        };
+        check('test 32: chat partners face each other', facing(a, b) > 0.4 && facing(b, a) > 0.4,
+          JSON.stringify({ a: a.yaw, b: b.yaw }));
+      }
+      const seated = world.seats.find((seat) => seat.kind === 'street' && seat.occupant && seat.occupant.mode === 'social');
+      if (seated) {
+        traffic.panic(seated.x, seated.z, 8);
+        check('test 32: panic frees the bench', seated.occupant === null, 'seat still occupied');
+      }
+      return results;
+    },
+  },
 ];
