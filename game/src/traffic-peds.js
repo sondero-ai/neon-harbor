@@ -131,6 +131,10 @@ export function spawnPed(traffic, { x, z, yaw = 0, mode = 'loop', target = null,
     target: target ?? { x, z },
     anchor: anchor ?? { x, z },
     pause: 0,
+    blockedTime: 0,
+    blockedStep: false,
+    checkedTarget: null,
+    targetUnreachable: false,
     blockX: 0,
     blockZ: 0,
     cornerIndex: 0,
@@ -319,6 +323,58 @@ export function pickBeachTarget(traffic, ped) {
   ped.target = { ...ped.anchor };
 }
 
+/**
+ * Re-roll a walker that has been wedged for over a second: a beach walker
+ * picks a clear patch of sand, a crosser finishes the crossing, a shopper
+ * skips the waypoint it cannot reach, and loop/idle walkers aim for the
+ * nearest clear corner of their block. Only a far-away walker with no clear
+ * corner is recycled, so a watched pedestrian never pops.
+ */
+export function recoverPed(traffic, ped) {
+  if (ped.mode === 'beach') {
+    for (let i = 0; i < 8; i += 1) {
+      traffic.pickBeachTarget(ped);
+      if (!traffic.world.collides(ped.target.x, ped.target.z, 0.3)) return;
+    }
+    ped.target = { ...ped.anchor };
+    return;
+  }
+  if (ped.mode === 'cross') {
+    traffic.finishCrossing(ped);
+    return;
+  }
+  if (ped.mode === 'mall') {
+    ped.routeIndex = Math.min((ped.routeIndex ?? 0) + 1, (ped.route?.length ?? 1));
+    if (ped.route && ped.routeIndex < ped.route.length) ped.target = { ...ped.route[ped.routeIndex] };
+    return;
+  }
+  // loop and idle: aim at the nearest clear corner of the current block.
+  const block = traffic.nearestBlock(ped.x, ped.z);
+  const corners = [
+    { x: block.x - 17.4, z: block.z - 17.4 },
+    { x: block.x + 17.4, z: block.z - 17.4 },
+    { x: block.x - 17.4, z: block.z + 17.4 },
+    { x: block.x + 17.4, z: block.z + 17.4 },
+  ];
+  const clear = corners
+    .filter((corner) => !traffic.world.collides(corner.x, corner.z, 0.36))
+    .sort((a, b) => Math.hypot(a.x - ped.x, a.z - ped.z) - Math.hypot(b.x - ped.x, b.z - ped.z));
+  if (clear.length > 0) {
+    ped.target = { ...clear[0] };
+    ped.pause = 0;
+    if (ped.mode === 'loop') {
+      ped.blockX = block.x;
+      ped.blockZ = block.z;
+      ped.cornerIndex = clear[0].x > block.x ? (clear[0].z > block.z ? 0 : 3) : (clear[0].z > block.z ? 1 : 2);
+    }
+    return;
+  }
+  if (traffic.player
+    && Math.hypot(ped.x - traffic.player.position.x, ped.z - traffic.player.position.z) > 190) {
+    traffic.despawnPed(ped);
+  }
+}
+
 export function updatePeds(traffic, dt, elapsed) {
   for (const ped of traffic.peds) {
     if (!ped.active) continue;
@@ -384,6 +440,26 @@ export function updatePeds(traffic, dt, elapsed) {
       if (!moving) traffic.arriveCorner(ped);
     }
 
+    // A deflected step is not progress, and a target behind a wall can never
+    // be reached. Either way the walker is wedged: it keeps counting through
+    // the short pause it takes after a failed step. Recovery re-aims it; if
+    // the new aim is clear, the next free step resets the timer.
+    const wedged = ped.blockedStep === true || ped.targetUnreachable === true;
+    if (moving && !wedged) {
+      ped.blockedTime = 0;
+    } else if (wedged && !ped.sitting && ped.mode !== 'social'
+      && ped.mode !== 'guard' && ped.mode !== 'mall'
+      && !(ped.armed && (ped.hostile || ped.hostileDraw > 0))) {
+      ped.blockedTime += dt;
+      if (ped.blockedTime > 1.2) {
+        traffic.recoverPed(ped);
+        ped.blockedTime = 0;
+        ped.blockedStep = false;
+      }
+    } else {
+      ped.blockedTime = 0;
+    }
+
     if (moving) {
       ped.phase += dt * (ped.mode === 'cross' ? 7.2 : 4.9) * (ped.mode === 'cross' ? 1.15 : 1);
       ped.motion = damp(ped.motion, 1, 8, dt);
@@ -394,9 +470,7 @@ export function updatePeds(traffic, dt, elapsed) {
   traffic.pedTimer -= dt;
   if (traffic.pedTimer <= 0 && traffic.player) {
     traffic.pedTimer = 0.5;
-    const sidewalkCount = traffic.peds.filter((ped) => ped.active
-      && ped.mode !== 'beach' && ped.mode !== 'mall' && ped.mode !== 'guard').length;
-    if (sidewalkCount < traffic.sidewalkTarget) {
+    if (traffic.sidewalkCount() < traffic.sidewalkTarget) {
       traffic.spawnAmbientPed(traffic.player);
     }
     for (const ped of traffic.peds) {
@@ -510,12 +584,23 @@ export function armedPedShoot(traffic, ped) {
 }
 
 export function walkToward(traffic, ped, speed, dt) {
+  // A target inside a wall, or behind one, can never be reached: this walker
+  // has no pathfinding and only slides along faces. Flag it once per target
+  // object so updatePeds can count the walker as blocked from the first step
+  // instead of waiting for the wall to deflect it.
+  if (ped.checkedTarget !== ped.target) {
+    ped.checkedTarget = ped.target;
+    const chestY = ped.y + 1.28;
+    ped.targetUnreachable = traffic.world.collides(ped.target.x, ped.target.z, 0.3)
+      || traffic.world.lineBlocked(ped.x, chestY, ped.z, ped.target.x, chestY, ped.target.z, 0.2);
+  }
   const dx = ped.target.x - ped.x;
   const dz = ped.target.z - ped.z;
   const distance = Math.hypot(dx, dz);
   if (distance < 0.08) {
     ped.x = ped.target.x;
     ped.z = ped.target.z;
+    ped.blockedStep = false;
     return false;
   }
   const step = Math.min(distance, speed * dt);
@@ -533,7 +618,11 @@ export function walkToward(traffic, ped, speed, dt) {
   if (Math.hypot(full.x - wantX, full.z - wantZ) < 0.01) {
     movedX = full.x - ped.x;
     movedZ = full.z - ped.z;
+    ped.blockedStep = false;
   } else {
+    // The full step hit something. A slide still counts as a blocked step so
+    // updatePeds can recover a pedestrian wedged along a wall.
+    ped.blockedStep = true;
     const slideX = traffic.world.resolveCircle(wantX, ped.z, radius);
     if (Math.abs(slideX.x - wantX) < 0.01 && Math.abs(slideX.z - ped.z) < 0.01) {
       movedX = slideX.x - ped.x;

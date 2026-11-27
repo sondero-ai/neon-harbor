@@ -27,6 +27,7 @@ import {
   nearestBlock,
   panic,
   pickBeachTarget,
+  recoverPed,
   releasePedSeat,
   sendPedFleeing,
   setNextCorner,
@@ -320,6 +321,16 @@ export class Traffic {
 
   pickBeachTarget(ped) {
     return pickBeachTarget(this, ped);
+  }
+
+  recoverPed(ped) {
+    return recoverPed(this, ped);
+  }
+
+  /** Active sidewalk walkers: everyone but beach wanderers, shoppers and guards. */
+  sidewalkCount() {
+    return this.peds.filter((ped) => ped.active
+      && ped.mode !== 'beach' && ped.mode !== 'mall' && ped.mode !== 'guard').length;
   }
 
   updatePeds(dt, elapsed) {
