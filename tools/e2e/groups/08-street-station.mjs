@@ -187,7 +187,7 @@ export const groups = [
     },
   },
   {
-    name: 'test 31: every divertible type settles on both pads',
+    name: 'test 30a: every divertible type settles on both pads',
     shot: 'street',
     body: function dockEveryType() {
       const results = [];
@@ -199,7 +199,7 @@ export const groups = [
       const traffic = neon?.debug?.traffic;
       const vehicles = neon?.debug?.vehicles;
       const player = neon?.debug?.player;
-      check('test 31: station hooks are exposed', Boolean(station && traffic && vehicles && player));
+      check('test 30a: station hooks are exposed', Boolean(station && traffic && vehicles && player));
       if (!station || !traffic || !vehicles || !player) return results;
 
       if (player.driving) player.exitVehicle();
@@ -231,7 +231,7 @@ export const groups = [
         const solo = traffic.spawnLaneCar(type, 'z', 1, -81, -30, 11, { fuel: 0.2 });
         const slot0 = waitForPump(solo, 300);
         const error0 = solo.dockError ?? null;
-        check(`test 31: a ${type} settles naturally on pad 0`,
+        check(`test 30a: a ${type} settles naturally on pad 0`,
           Boolean(slot0) && slot0 === station.slots[0] && error0?.fallback === false
             && error0.position < 0.06 && error0.heading < 0.02
             && station.dockFallbacks === fallbacks0,
@@ -244,7 +244,7 @@ export const groups = [
         const target = traffic.spawnLaneCar(type, 'z', 1, -81, -44, 12, { fuel: 0.2 });
         const slot1 = waitForPump(target, 420);
         const error1 = target.dockError ?? null;
-        check(`test 31: a ${type} settles naturally on pad 1`,
+        check(`test 30a: a ${type} settles naturally on pad 1`,
           Boolean(slot1) && slot1 === station.slots[1] && error1?.fallback === false
             && error1.position < 0.06 && error1.heading < 0.02
             && station.dockFallbacks === fallbacks1,
@@ -266,7 +266,7 @@ export const groups = [
           neon.advance(0.1);
           passed = car.position.z > -6;
         }
-        check(`test 31: the ${type} never diverts`,
+        check(`test 30a: the ${type} never diverts`,
           passed && car.ai.mode === 'drive' && station.owns(car) === false,
           JSON.stringify({ mode: car.ai.mode, x: car.position.x, z: car.position.z }));
       }
@@ -274,7 +274,7 @@ export const groups = [
     },
   },
   {
-    name: 'test 32: an occupied pad is never snapped onto',
+    name: 'test 30b: an occupied pad is never snapped onto',
     shot: 'street',
     body: function occupiedPad() {
       const results = [];
@@ -286,7 +286,7 @@ export const groups = [
       const traffic = neon?.debug?.traffic;
       const vehicles = neon?.debug?.vehicles;
       const player = neon?.debug?.player;
-      check('test 32: station hooks are exposed', Boolean(station && traffic && vehicles && player));
+      check('test 30b: station hooks are exposed', Boolean(station && traffic && vehicles && player));
       if (!station || !traffic || !vehicles || !player) return results;
 
       if (player.driving) player.exitVehicle();
@@ -316,10 +316,10 @@ export const groups = [
         neon.advance(0.1);
         npcSlot = station.slots.find((entry) => entry.car === npc && entry.phase === 'pump') ?? null;
       }
-      check('test 32: an NPC skips a pad occupied by the player car',
+      check('test 30b: an NPC skips a pad occupied by the player car',
         npcSlot === station.slots[1] && station.slots[0].car === null,
         JSON.stringify({ slot: npcSlot ? station.slots.indexOf(npcSlot) : null, slots: station.slots.map((slot) => Boolean(slot.car)) }));
-      check('test 32: the occupied pad keeps the player car and the NPC settles elsewhere',
+      check('test 30b: the occupied pad keeps the player car and the NPC settles elsewhere',
         Math.hypot(parked.position.x + 100, parked.position.z + 10) < 0.8
           && npc.dockError?.fallback === false && npc.dockError.position < 0.06 && npc.dockError.heading < 0.02
           && station.dockFallbacks === fallbacksA,
@@ -357,7 +357,7 @@ export const groups = [
         if (late.dockError?.fallback === true) snapped = true;
         if (late.ai.mode === 'pump' && late.dockError?.fallback !== false) snapped = true;
       }
-      check('test 32: a late player car is never snapped onto',
+      check('test 30b: a late player car is never snapped onto',
         snapped === false && station.dockFallbacks === fallbacksB
           && Math.hypot(blocker.position.x + 100, blocker.position.z + 10) < 1,
         JSON.stringify({
@@ -366,7 +366,7 @@ export const groups = [
           mode: late.ai.mode,
           blocker: { x: blocker.position.x, z: blocker.position.z },
         }));
-      check('test 32: the NPC backs off instead of overlapping the player car',
+      check('test 30b: the NPC backs off instead of overlapping the player car',
         maxStep < 1 && minPadDistance > 1.5,
         JSON.stringify({ maxStep, minPadDistance, mode: late.ai.mode }));
       return results;
