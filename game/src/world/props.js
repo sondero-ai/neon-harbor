@@ -400,13 +400,19 @@ export function buildSigns(world) {
   // Blade signs hanging over Vega Strip, angled to read down the street.
   const bladeTitles = ['NIGHT', 'EL MAR', 'ARCADE', 'RADIO', 'TIDE', 'SURF', 'MOTEL', 'LUNA'];
   const bladeColors = ['#3fe0cf', '#ffc95c', '#ff8a72', '#ff6f61'];
-  const northX = [-108, -54, 54, 108];
-  northX.forEach((x, index) => {
+  const BLADE_X = [-108, -54, 54, 108];
+  // The gas-station and mall blocks carry their own lit fascia and facade
+  // sign. A blade on those blocks hangs in front of the landmark name, so the
+  // two landmark blocks are skipped on both kerbs.
+  const LANDMARK_BLOCKS = new Set([-108, 54]);
+  const bladeX = BLADE_X.filter((x) => !LANDMARK_BLOCKS.has(x));
+  bladeX.forEach((x) => {
+    const index = BLADE_X.indexOf(x);
     const sign = makeBladeSignTexture(world, bladeTitles[index], bladeColors[index % bladeColors.length]);
     addBladeSign(world, x, 7.4, 35.3, sign, index % 2 === 0 ? 0x3fe0cf : 0xffc95c, 1);
   });
-  const southX = [-108, -54, 54, 108];
-  southX.forEach((x, index) => {
+  bladeX.forEach((x) => {
+    const index = BLADE_X.indexOf(x);
     const sign = makeBladeSignTexture(world, bladeTitles[index + 4], bladeColors[(index + 2) % bladeColors.length]);
     addBladeSign(world, x, 7.0, 18.7, sign, index % 2 === 0 ? 0xff8a72 : 0xffc95c, -1);
   });
