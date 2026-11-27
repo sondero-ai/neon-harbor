@@ -110,32 +110,37 @@ export const groups = [
         JSON.stringify({ fallbacks: station.dockFallbacks, error: flagged?.dockError ?? null }),
       );
 
-      // Every waypoint must be clear of islands, columns and kiosk with a car's
-      // half-width of margin; a blocked midpoint between two clear endpoints
-      // would still wedge the car, so each straight leg is sampled too.
-      const pathClear = (points) => points.every((point) => world.collides(point.x, point.z, 0.9) === false);
-      const legsClear = (points) => points.every((point, index) => {
+      // Every waypoint must be clear of islands, columns and kiosk with the
+      // divertible car's half-width as margin; a blocked midpoint between two
+      // clear endpoints would still wedge the car, so each straight leg is
+      // sampled too. The half-widths come from vehicle-geometry.js (the van
+      // and pickup are not divertible; see DIVERTIBLE_TYPES).
+      const halfWidths = { sedan: 0.92, taxi: 0.92, sports: 0.98, muscle: 0.99 };
+      const pathClear = (points, halfWidth) => points.every((point) => world.collides(point.x, point.z, halfWidth) === false);
+      const legsClear = (points, halfWidth) => points.every((point, index) => {
         if (index === 0) return true;
         const from = points[index - 1];
         const steps = Math.max(2, Math.ceil(Math.hypot(point.x - from.x, point.z - from.z) / 0.5));
         for (let step = 1; step <= steps; step += 1) {
           const t = step / steps;
-          if (world.collides(from.x + (point.x - from.x) * t, from.z + (point.z - from.z) * t, 0.9)) return false;
+          if (world.collides(from.x + (point.x - from.x) * t, from.z + (point.z - from.z) * t, halfWidth)) return false;
         }
         return true;
       });
       const pad0Approach = [{ x: -92, z: -18 }, { x: -92, z: -14 }, { x: -96, z: -10.6 }, { x: -100, z: -10 }];
       const pad1Approach = [{ x: -92, z: -18 }, { x: -90.2, z: -4 }, { x: -90.2, z: 10.6 }, { x: -100, z: 10 }];
-      const pad0Exit = [{ x: -103, z: -10 }, { x: -109, z: -11.4 }, { x: -111, z: -6 }, { x: -111, z: 6 }, { x: -108, z: 12 }, { x: -96, z: 16.5 }, { x: -86.0, z: 18 }];
-      const pad1Exit = [{ x: -103, z: 10 }, { x: -109, z: 11.4 }, { x: -111, z: 14 }, { x: -106, z: 16.5 }, { x: -96, z: 16.5 }, { x: -86.0, z: 18 }];
-      check('test 30: the pad-0 approach is clear', pathClear(pad0Approach));
-      check('test 30: the pad-1 approach is clear', pathClear(pad1Approach));
-      check('test 30: the forecourt exit is clear', pathClear(pad1Exit));
-      check('test 30: the pad-0 exit is clear', pathClear(pad0Exit));
-      check('test 30: every pad-0 approach leg is clear', legsClear(pad0Approach));
-      check('test 30: every pad-1 approach leg is clear', legsClear(pad1Approach));
-      check('test 30: every pad-0 exit leg is clear', legsClear(pad0Exit));
-      check('test 30: every pad-1 exit leg is clear', legsClear(pad1Exit));
+      const pad0Exit = [{ x: -103, z: -10 }, { x: -109, z: -11.4 }, { x: -111, z: -6 }, { x: -111, z: 6 }, { x: -108, z: 12 }, { x: -96, z: 16.5 }, { x: -86.0, z: 18 }, { x: -84.2, z: 18 }];
+      const pad1Exit = [{ x: -103, z: 10 }, { x: -109, z: 11.4 }, { x: -111, z: 14 }, { x: -106, z: 16.5 }, { x: -96, z: 16.5 }, { x: -86.0, z: 18 }, { x: -84.2, z: 18 }];
+      for (const [type, halfWidth] of Object.entries(halfWidths)) {
+        check(`test 30: the pad-0 approach is clear for a ${type}`, pathClear(pad0Approach, halfWidth));
+        check(`test 30: the pad-1 approach is clear for a ${type}`, pathClear(pad1Approach, halfWidth));
+        check(`test 30: the forecourt exit is clear for a ${type}`, pathClear(pad1Exit, halfWidth));
+        check(`test 30: the pad-0 exit is clear for a ${type}`, pathClear(pad0Exit, halfWidth));
+        check(`test 30: every pad-0 approach leg is clear for a ${type}`, legsClear(pad0Approach, halfWidth));
+        check(`test 30: every pad-1 approach leg is clear for a ${type}`, legsClear(pad1Approach, halfWidth));
+        check(`test 30: every pad-0 exit leg is clear for a ${type}`, legsClear(pad0Exit, halfWidth));
+        check(`test 30: every pad-1 exit leg is clear for a ${type}`, legsClear(pad1Exit, halfWidth));
+      }
 
       // A jam on the kiosk: the station retries the manoeuvre instead of
       // despawning the car the player is watching, and only recycles it once
@@ -178,6 +183,192 @@ export const groups = [
       }
       check('test 30: a jammed car recycles once the player is far', removedFar && removalDistance > 80,
         JSON.stringify({ removed: removedFar, removalDistance, mode: jammed.ai.mode }));
+      return results;
+    },
+  },
+  {
+    name: 'test 31: every divertible type settles on both pads',
+    shot: 'street',
+    body: function dockEveryType() {
+      const results = [];
+      const check = (name, ok, detail = '') => {
+        results.push({ name, ok: ok === true, detail: ok === true ? '' : String(detail || '') });
+      };
+      const neon = window.__neon;
+      const station = neon?.debug?.gasStation;
+      const traffic = neon?.debug?.traffic;
+      const vehicles = neon?.debug?.vehicles;
+      const player = neon?.debug?.player;
+      check('test 31: station hooks are exposed', Boolean(station && traffic && vehicles && player));
+      if (!station || !traffic || !vehicles || !player) return results;
+
+      if (player.driving) player.exitVehicle();
+      traffic.carTarget = 0;
+      for (const ped of [...traffic.peds]) traffic.despawnPed(ped);
+      player.teleport(-63, 27.3);
+      const clearCars = () => {
+        for (const car of [...traffic.cars]) traffic.removeCar(car);
+        for (const car of [...vehicles.list]) vehicles.remove(car);
+        for (const slot of station.slots) {
+          slot.car = null;
+          slot.phase = 'free';
+          slot.timer = 0;
+        }
+      };
+      const waitForPump = (car, limit) => {
+        let slot = null;
+        for (let i = 0; i < limit && !slot; i += 1) {
+          neon.advance(0.1);
+          slot = station.slots.find((entry) => entry.car === car && entry.phase === 'pump') ?? null;
+        }
+        return slot;
+      };
+
+      for (const type of ['sedan', 'taxi', 'sports', 'muscle']) {
+        // Pad 0: the type is the only car, so the first free slot is pad 0.
+        clearCars();
+        const fallbacks0 = station.dockFallbacks;
+        const solo = traffic.spawnLaneCar(type, 'z', 1, -81, -30, 11, { fuel: 0.2 });
+        const slot0 = waitForPump(solo, 300);
+        const error0 = solo.dockError ?? null;
+        check(`test 31: a ${type} settles naturally on pad 0`,
+          Boolean(slot0) && slot0 === station.slots[0] && error0?.fallback === false
+            && error0.position < 0.06 && error0.heading < 0.02
+            && station.dockFallbacks === fallbacks0,
+          JSON.stringify({ slot: slot0 ? station.slots.indexOf(slot0) : null, error: error0, fallbacks: station.dockFallbacks }));
+
+        // Pad 1: a sedan filler takes pad 0 first; the type takes pad 1.
+        clearCars();
+        const fallbacks1 = station.dockFallbacks;
+        const filler = traffic.spawnLaneCar('sedan', 'z', 1, -81, -32, 11, { fuel: 0.2 });
+        const target = traffic.spawnLaneCar(type, 'z', 1, -81, -44, 12, { fuel: 0.2 });
+        const slot1 = waitForPump(target, 420);
+        const error1 = target.dockError ?? null;
+        check(`test 31: a ${type} settles naturally on pad 1`,
+          Boolean(slot1) && slot1 === station.slots[1] && error1?.fallback === false
+            && error1.position < 0.06 && error1.heading < 0.02
+            && station.dockFallbacks === fallbacks1,
+          JSON.stringify({
+            slot: slot1 ? station.slots.indexOf(slot1) : null,
+            error: error1,
+            fallbacks: station.dockFallbacks,
+            filler: filler.dockError ?? null,
+          }));
+      }
+
+      // The van and pickup are not cleared for the forecourt; they must keep
+      // driving instead of claiming a slot and failing the dock.
+      for (const type of ['van', 'pickup']) {
+        clearCars();
+        const car = traffic.spawnLaneCar(type, 'z', 1, -81, -30, 10, { fuel: 0.2 });
+        let passed = false;
+        for (let i = 0; i < 160 && !passed; i += 1) {
+          neon.advance(0.1);
+          passed = car.position.z > -6;
+        }
+        check(`test 31: the ${type} never diverts`,
+          passed && car.ai.mode === 'drive' && station.owns(car) === false,
+          JSON.stringify({ mode: car.ai.mode, x: car.position.x, z: car.position.z }));
+      }
+      return results;
+    },
+  },
+  {
+    name: 'test 32: an occupied pad is never snapped onto',
+    shot: 'street',
+    body: function occupiedPad() {
+      const results = [];
+      const check = (name, ok, detail = '') => {
+        results.push({ name, ok: ok === true, detail: ok === true ? '' : String(detail || '') });
+      };
+      const neon = window.__neon;
+      const station = neon?.debug?.gasStation;
+      const traffic = neon?.debug?.traffic;
+      const vehicles = neon?.debug?.vehicles;
+      const player = neon?.debug?.player;
+      check('test 32: station hooks are exposed', Boolean(station && traffic && vehicles && player));
+      if (!station || !traffic || !vehicles || !player) return results;
+
+      if (player.driving) player.exitVehicle();
+      traffic.carTarget = 0;
+      for (const ped of [...traffic.peds]) traffic.despawnPed(ped);
+      for (const car of [...traffic.cars]) traffic.removeCar(car);
+      for (const car of [...vehicles.list]) vehicles.remove(car);
+      player.teleport(-63, 27.3);
+      const freeSlots = () => {
+        for (const slot of station.slots) {
+          slot.car = null;
+          slot.phase = 'free';
+          slot.timer = 0;
+        }
+      };
+      freeSlots();
+
+      // Part A: the player's car is on pad 0 before the NPC looks for a slot.
+      const parked = vehicles.spawn('sedan', { x: -100, z: -10, yaw: -Math.PI / 2, fuel: 1 });
+      player.enterVehicle(parked);
+      player.exitVehicle();
+      parked.controls.brake = 1;
+      const fallbacksA = station.dockFallbacks;
+      const npc = traffic.spawnLaneCar('sedan', 'z', 1, -81, -30, 11, { fuel: 0.2 });
+      let npcSlot = null;
+      for (let i = 0; i < 360 && !npcSlot; i += 1) {
+        neon.advance(0.1);
+        npcSlot = station.slots.find((entry) => entry.car === npc && entry.phase === 'pump') ?? null;
+      }
+      check('test 32: an NPC skips a pad occupied by the player car',
+        npcSlot === station.slots[1] && station.slots[0].car === null,
+        JSON.stringify({ slot: npcSlot ? station.slots.indexOf(npcSlot) : null, slots: station.slots.map((slot) => Boolean(slot.car)) }));
+      check('test 32: the occupied pad keeps the player car and the NPC settles elsewhere',
+        Math.hypot(parked.position.x + 100, parked.position.z + 10) < 0.8
+          && npc.dockError?.fallback === false && npc.dockError.position < 0.06 && npc.dockError.heading < 0.02
+          && station.dockFallbacks === fallbacksA,
+        JSON.stringify({
+          parked: { x: parked.position.x, z: parked.position.z },
+          error: npc.dockError ?? null,
+          fallbacks: station.dockFallbacks,
+        }));
+
+      // Part B: the player car arrives only after the NPC has claimed the pad.
+      traffic.removeCar(npc);
+      vehicles.remove(parked);
+      player.teleport(-63, 27.3);
+      freeSlots();
+      const fallbacksB = station.dockFallbacks;
+      const late = traffic.spawnLaneCar('sedan', 'z', 1, -81, -30, 11, { fuel: 0.2 });
+      let lateSlot = null;
+      for (let i = 0; i < 200 && !lateSlot; i += 1) {
+        neon.advance(0.1);
+        lateSlot = station.slots.find((entry) => entry.car === late) ?? null;
+      }
+      for (let i = 0; i < 120 && late.ai.mode !== 'dock'; i += 1) neon.advance(0.1);
+      const blocker = vehicles.spawn('sedan', { x: -100, z: -10, yaw: -Math.PI / 2, fuel: 1 });
+      blocker.controls.brake = 1;
+      let maxStep = 0;
+      let minPadDistance = 99;
+      let snapped = false;
+      let previous = { x: late.position.x, z: late.position.z };
+      for (let i = 0; i < 220; i += 1) {
+        neon.advance(0.1);
+        const step = Math.hypot(late.position.x - previous.x, late.position.z - previous.z);
+        maxStep = Math.max(maxStep, step);
+        previous = { x: late.position.x, z: late.position.z };
+        minPadDistance = Math.min(minPadDistance, Math.hypot(late.position.x + 100, late.position.z + 10));
+        if (late.dockError?.fallback === true) snapped = true;
+        if (late.ai.mode === 'pump' && late.dockError?.fallback !== false) snapped = true;
+      }
+      check('test 32: a late player car is never snapped onto',
+        snapped === false && station.dockFallbacks === fallbacksB
+          && Math.hypot(blocker.position.x + 100, blocker.position.z + 10) < 1,
+        JSON.stringify({
+          fallbacks: station.dockFallbacks,
+          error: late.dockError ?? null,
+          mode: late.ai.mode,
+          blocker: { x: blocker.position.x, z: blocker.position.z },
+        }));
+      check('test 32: the NPC backs off instead of overlapping the player car',
+        maxStep < 1 && minPadDistance > 1.5,
+        JSON.stringify({ maxStep, minPadDistance, mode: late.ai.mode }));
       return results;
     },
   },

@@ -280,7 +280,23 @@ export const groups = [
       check('test 27: the car is still pumping after three seconds', flagged.ai.mode === 'pump');
       // The pull-out loops around the kiosk; give it the real drive time and
       // stop the moment it merges, so its measured tank is still the fresh fill.
-      for (let i = 0; i < 400 && flagged.ai.mode !== 'drive'; i += 1) neon.advance(0.1);
+      // Sample at 50 ms so the last pull-out pose shows the car drove the
+      // interim final mark instead of being teleported the last few metres.
+      let mergeFrom = null;
+      let mergeStep = 0;
+      let previous = { x: flagged.position.x, z: flagged.position.z };
+      for (let i = 0; i < 900 && flagged.ai.mode !== 'drive'; i += 1) {
+        neon.advance(0.05);
+        const step = Math.hypot(flagged.position.x - previous.x, flagged.position.z - previous.z);
+        if (flagged.ai.mode === 'pullout') {
+          mergeFrom = { x: flagged.position.x, z: flagged.position.z };
+          mergeStep = Math.max(mergeStep, step);
+        }
+        previous = { x: flagged.position.x, z: flagged.position.z };
+      }
+      check('test 27: the pull-out merge is driven, not snapped',
+        Boolean(mergeFrom) && Math.hypot(mergeFrom.x + 84.2, mergeFrom.z - 18) < 0.6 && mergeStep < 0.6,
+        JSON.stringify({ from: mergeFrom, maxStep: mergeStep, mode: flagged.ai.mode, x: flagged.position.x, z: flagged.position.z }));
       check('test 27: the pump fills the NPC tank and the car rejoins the lane',
         flagged.fuel > 0.98 && flagged.ai.mode === 'drive' && Math.abs(flagged.position.x + 84.2) < 1.5,
         JSON.stringify({ fuel: flagged.fuel, mode: flagged.ai.mode, x: flagged.position.x, z: flagged.position.z }));

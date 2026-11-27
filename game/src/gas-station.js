@@ -28,6 +28,13 @@ export const PUMP_SLOTS = [
   { x: -100, z: 10, yaw: -Math.PI / 2, pump: 1 },
 ];
 
+// Only the types whose pull-in and dock are proven on both pads may divert.
+// The van (5.16 m x 2.02 m, 0.5 rad steer) and the pickup (5.02 m, 0.55 rad)
+// cannot clear the east canopy columns on the pad-1 approach and cannot
+// settle either pad inside the dock window, so they keep driving until a
+// wider forecourt route is proven.
+const DIVERTIBLE_TYPES = new Set(['sedan', 'taxi', 'sports', 'muscle']);
+
 const GROUND = WORLD.sidewalkHeight;
 const KIOSK = { minX: -125, maxX: -115, minZ: -4, maxZ: 4 };
 const ISLANDS = [
@@ -454,6 +461,19 @@ export class GasStation {
   }
 
   /**
+   * True when no other vehicle is parked on or beside a pad. A player can
+   * park or service a car at a pump without claiming the slot, so the slot
+   * table alone cannot tell whether a pad is free.
+   */
+  padClear(slot, ignore = null) {
+    for (const car of this.vehicles?.list ?? []) {
+      if (car === ignore || car.removed) continue;
+      if (Math.hypot(car.position.x - slot.x, car.position.z - slot.z) < 4) return false;
+    }
+    return true;
+  }
+
+  /**
    * The pull-in route from the south cut. Pad 0 swings west off the lane and
    * runs straight at the mark. Pad 1 stays east of both east canopy columns
    * (x = -92.5) and turns west only at z = 10.6, clear of the north column at
@@ -491,6 +511,7 @@ export class GasStation {
         { x: -108, z: 12 },
         { x: -96, z: 16.5 },
         { x: -86.0, z: 18 },
+        { x: -84.2, z: 18 },
       ];
     }
     return [
@@ -500,6 +521,7 @@ export class GasStation {
       { x: -106, z: 16.5 },
       { x: -96, z: 16.5 },
       { x: -86.0, z: 18 },
+      { x: -84.2, z: 18 },
     ];
   }
 
@@ -512,10 +534,13 @@ export class GasStation {
     if (!car || !ai) return false;
     if (ai.stationCooldown > 0) ai.stationCooldown = Math.max(0, ai.stationCooldown - dt);
     if (ai.mode !== 'drive' || ai.axis !== 'z' || ai.line !== -81 || ai.direction !== 1) return false;
+    if (!DIVERTIBLE_TYPES.has(car.type)) return false;
     if (car.fuel >= 0.35) return false;
     if (car.position.z <= -26 || car.position.z >= -14) return false;
     if (ai.stationCooldown > 0) return false;
-    const slot = this.slots.find((entry) => !entry.car);
+    // A player parked at a pump never claims the slot, so the pad itself must
+    // be checked too; an occupied pad is skipped, not driven into.
+    const slot = this.slots.find((entry) => !entry.car && this.padClear(entry));
     if (!slot) {
       ai.stationCooldown = 20;
       return false;
@@ -614,9 +639,10 @@ export class GasStation {
       ai.dockReverse = null;
       return;
     }
-    if (ai.mode === 'pullout' && isLast && distance < 2) {
-      // The waypoint merge is the outer lane; Task 11 moves this pose with
-      // the lane model, so it stays on today's lane centre for now.
+    if (ai.mode === 'pullout' && isLast && distance < 0.15) {
+      // The car drives the interim final mark; only the final centimetres and
+      // the lane heading are snapped. Task 11 replaces this pose with the
+      // outer lane (-86.0) and updates test 27.
       car.setPose(-84.2, 18, 0);
       ai.mode = 'drive';
       ai.stuckTime = 0;
@@ -751,6 +777,14 @@ export class GasStation {
     if (ai.dockTime > 6) {
       ai.dockTime = 0;
       ai.dockTries = (ai.dockTries ?? 0) + 1;
+      if (ai.dockTries >= 2 && !this.padClear(slot, car)) {
+        // Another vehicle is on the mark, usually a player who parked after
+        // this car claimed the slot. Never snap into it: back off and keep
+        // recovering until the pad is clear.
+        ai.dockTries = 0;
+        ai.dockReverse = { time: 0, fromX: car.position.x, fromZ: car.position.z };
+        return;
+      }
       if (ai.dockTries >= 2) {
         this.dockFallbacks += 1;
         this.settleAtPump(car, ai, station, true);
