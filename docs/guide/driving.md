@@ -68,27 +68,61 @@ is never charged. **F** still exits without paying, so a pump never traps a
 driver. A city reset restores the opening cars' tanks (0.62 and 0.88) and
 leaves the save shape alone.
 
+The two **pads** sit centred beside the pump islands at `(-100, -10)` and
+`(-100, +10)` (yaw `-π/2`), and the four nozzles sit at the island centres
+`(-100, -8)` and `(-100, +8)` — 2.0 m from a pad centre, well inside the
+3.5 m reach. The service lane at `x = -92` carries a dashed centre line,
+three forward arrows on the entry and exit runs and painted **ENTER** / **EXIT**
+decals at the curb cuts (`(-86.0, -18)` and `(-86.0, 18)`). An NPC that pulls
+in drives the painted loop, docks until it settles within 6 cm and 0.02 rad
+of the pad line, pumps for 4–6 s, then follows the exit paint back into the
+outer lane at `(-86.0, 18)`. A jammed car reverses and retries; it is
+recycled only after 20 s and only when it is outside the camera frustum and
+well away, so a visible jam never pops.
+
 ## Traffic
 
-`traffic.js` keeps up to **18 cars** in the grid lanes. Cars:
+`traffic.js` keeps up to **18 cars** on the grid. Every road has **two lanes
+per direction** — left-hand traffic, **1.8 m** (inner) and **5.0 m** (outer)
+from the centreline (`traffic-lanes.js`). Cars:
 
-- brake for the stop line at the next intersection;
-- keep a following gap to anything in their lane;
-- wait for pedestrians in the crosswalk;
-- recycle in and out of view around the player;
-- avoid the player on foot when the player is ahead in their lane;
-- pull into Solano Fuel when flagged low on fuel (about 22% of ambient cars
-  spawn with a tank between 0.10 and 0.34). A flagged northbound car on the
-  x=-81 lane takes a free pump, waits 4–6 s, then loops around the kiosk and
-  rejoins the lane; with both pumps busy it keeps driving. Unflagged cars
-  never stop.
+- follow their lane line and keep a lane-relative gap to the vehicle ahead;
+- brake for the stop line on amber and red;
+- yield to pedestrians in the crosswalk and to the player on foot;
+- roll a route at each intersection (`traffic-routing.js`): **60%** straight,
+  **25%** near-side (left) turn, **15%** far-side (right) turn. Turns follow
+  a cubic Bezier polyline by pure pursuit. A far turn waits at the stop line
+  even on green while an oncoming vehicle is inside or within 25 m of the
+  box. At the last cross road a straight roll is forced into a turn, and no
+  turn ever targets a lane that overhangs the map edge;
+- when a leader stays stopped for **2 s**, change to the adjacent lane if it
+  is clear within ±8 m (drifting at most **1.2 m/s**; cancelled if the target
+  lane fills). This is how traffic passes the opening and story cars, which
+  stay where they are as stopped obstacles;
+- when blocked by a vehicle for **6 s** (or stationary with no reason for
+  8 s), **reverse for 1.6 s and retry**, up to three times, then wait. A car
+  blocked by the player, a crosser or a red light may wait indefinitely;
+- pull into Solano Fuel from the **outer** northbound lane (`x = -86.0`) when
+  flagged low on fuel (about 22% of ambient cars spawn with a tank between
+  0.10 and 0.34). The sedan, taxi, sports and muscle divert; van and pickup
+  drive past. A flagged car takes a free pad, docks, pumps 4–6 s, then loops
+  around the kiosk and merges into the outer lane at `(-86.0, 18)`; with both
+  pumps busy it keeps driving. Unflagged cars never stop.
+
+Ambient cars **never pop in view**. A new car appears only 60–170 m from the
+player and outside the camera frustum (+12 m margin; 24 tries per slot, then
+the spawn is skipped). A car is recycled only past 260 m, or past 110 m and
+outside the frustum (+10 m margin). A car that ends up off the grid (an old
+spawn, or one knocked onto the sand) is recycled when out of view, otherwise
+put back on the nearest clear lane — never deleted in front of the player.
+There is **no roadside parking**: the only cars that stand at the kerb are
+the opening and story cars.
 
 A car driving along the x axis uses a **z** road line, and a car driving along
 the z axis uses an **x** road line. This is the beach spawn fix: the old
 mapping put z-axis cars at `x = -189` and `x = -243`, on the sand, where they
 queued at traffic signals that do not exist there. Ambient cars now stay on
-the road grid, and `traffic.updateCars` removes any off-grid stray (an older
-spawn, or a car knocked onto the beach) on its next tick.
+the road grid.
 
 Every intersection has a visible signal. The lamp sets and the car rule call
 the same `signalState()`: green for 7.5 s, amber for 1.5 s, red for the other
@@ -149,11 +183,14 @@ damage hit above about 2.5 m/s, and knocks her down for 0.9 s behind a shared
   marks, the fuel tank and `overlapCircle`.
 - `game/src/fuel.js` — the tank constants, distance drain, HUD percent and the
   service quote.
-- `game/src/gas-station.js` — the Solano Fuel forecourt, pump slots, player
-  service and the NPC pull-in/pump/pull-out state machine.
-- `game/src/traffic.js` plus `traffic-cars.js` — lane AI, following gaps, stop
-  lines, recycling, ambient spawns, low-fuel flagging, `ejectDriver` and
-  off-grid cleanup.
+- `game/src/gas-station.js` — the Solano Fuel forecourt, pads, painted
+  ENTER/EXIT lanes, pump slots, player service and the NPC
+  pull-in/dock/pump/pull-out state machine.
+- `game/src/traffic.js` plus `traffic-cars.js`, `traffic-lanes.js` and
+  `traffic-routing.js` — the two-lane model, turn selection and Bezier paths,
+  the drive/lanechange/turn/recover state machine, view-aware spawn and
+  recycle (`canRecycle`, `canSpawnAt`, `inViewAt`), low-fuel divert and
+  `ejectDriver`.
 - `game/src/traffic-signals.js` — the shared signal clock and lamp sets.
 - `game/src/player.js` plus `player-controls.js` — enter/exit, driving input,
   vehicle contacts and knockdown.

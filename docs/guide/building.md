@@ -41,7 +41,8 @@ The tool starts a stdlib HTTP server for `game/`, launches headless Chrome on
 the DevTools protocol, loads each frozen `?shot=` scene at 1280×720, waits for
 `window.__neonReady`, captures a JPEG and retries at a lower quality if the
 file would exceed 256 KiB. It checks the JPEG header dimensions and fails on
-any console or page exception.
+any console or page exception. Add `--perf` to also print the median 60-frame
+render time per shot (`window.__neon.measureFrames(60)`).
 
 Output: four files in `screenshots/`, each 1280×720 and at most 256 KiB:
 
@@ -49,7 +50,7 @@ Output: four files in `screenshots/`, each 1280×720 and at most 256 KiB:
 | --- | --- | --- |
 | `1-cover.jpg` | `?shot=chase` | the night chase on Vega Strip, Air 1, two cruisers, traffic and the full HUD |
 | `2-street.jpg` | `?shot=blockade&time=10:30` | the same roadblock in daylight, proving the living clock |
-| `3-mission.jpg` | `?shot=mall-interior&time=18:00` | the Solano Mall food court at dusk, with seated shoppers and the CH.1 card |
+| `3-mission.jpg` | `?shot=mall-interior&time=18:00` | the Solano Mall escalator, upper floor and food court at dusk, with seated shoppers and the CH.1 card |
 | `4-title.jpg` | `?shot=start` | the title and menu over the night skyline, with the Audio row |
 
 The tool also writes the gallery stills: the Pier 9 heist to
@@ -69,12 +70,12 @@ poses (`street`, `drive`, `mission`, `mall`, `mall-interior`, `station`,
 The latest run:
 
 ```text
-1-cover.jpg  1280x720  q87  185.6 KiB  400 draws
-2-street.jpg 1280x720  q87  175.5 KiB  395 draws
-3-mission.jpg 1280x720 q87  145.4 KiB  215 draws
-4-title.jpg  1280x720  q89  145.4 KiB  348 draws
-heist.jpg    1280x720  q87  143.9 KiB  406 draws
-station.jpg  1280x720  q87  139.6 KiB  227 draws
+1-cover.jpg  1280x720  q87  182.9 KiB  404 draws
+2-street.jpg  1280x720  q87  175.5 KiB  407 draws
+3-mission.jpg  1280x720  q87  153.0 KiB  225 draws
+4-title.jpg  1280x720  q89  145.4 KiB  352 draws
+heist.jpg  1280x720  q87  143.9 KiB  408 draws
+station.jpg  1280x720  q87  139.1 KiB  244 draws
 capture PASS: 4 screenshots and the gallery stills, each 1280x720 and under 256 KiB, clean console
 ```
 
@@ -102,8 +103,8 @@ path as a shot, so the body and loot ring are the real ones.
 The latest run:
 
 ```text
-overview.gif  36 frames  11.1 fps  2.88 MiB
-combat.jpg    1280x720  169.2 KiB  loot 1
+overview.gif  36 frames  11.0 fps  4.06 MiB
+combat.jpg    1280x720  161.4 KiB  loot 1
 capture-media PASS: overview.gif and combat.jpg written
 ```
 

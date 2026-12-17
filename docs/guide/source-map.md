@@ -14,7 +14,7 @@ to the repository root.
 | `game/src/main.js` | boot, the `Game` class, fixed-step loop, city reset and save wiring, and the `window.__neon` surface |
 | `game/src/main-menu.js` | title, pause and controls screens, DOM/window bindings, quality, resize, pause stats and the look hint |
 | `game/src/main-radio.js` | radio keys, the hold-Tab wheel, station/track toasts and the volume/mute UI |
-| `game/src/main-hud-state.js` | the respect, crew and full HUD state reads |
+| `game/src/main-hud-state.js` | the respect, crew and full HUD state reads, including the social counts and `mall.upperShoppers` summary |
 | `game/src/main-shots.js` | the deterministic `?shot=` staging and chase drama |
 | `game/src/main-shared.js` | `STEP`, the title view, `byId`, `formatCash` and `setHidden` shared by the main modules |
 | `game/src/world.js` | the `World` class: construction order, merged batches, glow field, objective marker, public query wrappers and animation |
@@ -24,7 +24,7 @@ to the repository root.
 | `game/src/world/city.js` | the nine-by-nine blocks, towers, storefronts, rooftops, market square and beacons |
 | `game/src/world/landmarks.js` | the hotel, Casa Luna, Motor Row, radio block and Luna Plaza |
 | `game/src/world/pier.js` | the pier, its props, the lighthouse and the boats |
-| `game/src/world/props.js` | beach dressing, vegetation, streetlights, signs, arches, pylons and billboards |
+| `game/src/world/props.js` | beach dressing, vegetation, streetlights, street benches and bins with seats, signs (the two landmark-block blades are skipped), arches, pylons and billboards |
 | `game/src/world/shared.js` | the constants and helpers shared by the world modules |
 | `game/src/world-kit.js` | the shared part/box/cylinder/crown-band/material helpers and the geometry-merge re-export used by the world, mall and pier |
 | `game/src/environment.js` | the 24-hour clock, the dawn/day/dusk/night palettes, the boundary blend, `?time=` parsing, renderer/scene apply |
@@ -34,15 +34,20 @@ to the repository root.
 | `game/src/vehicle-geometry.js` | the seven class builders, wheels, decals and geometry |
 | `game/src/vehicle-fleet.js` | the `Vehicles` pool, contacts, nearest-enterable and blocking queries |
 | `game/src/fuel.js` | the fuel constants, distance drain, HUD percent and the pure service quote |
-| `game/src/gas-station.js` | the Solano Fuel forecourt: merged canopy, islands, kiosk, lanes and colliders, pump slots, player service and the NPC pull-in/pump/pull-out state machine |
-| `game/src/traffic.js` | the `Traffic` class and update loop, ambient seeding, beach/mall staging, density and public wrappers |
-| `game/src/traffic-cars.js` | the 18 lane cars, gap/stop-line AI, low-fuel station divert hook, recycling, ejection and cleanup |
-| `game/src/traffic-peds.js` | pedestrian spawn, sidewalk/crossing routes, panic, armed witnesses, hits and death |
-| `game/src/traffic-crowd.js` | the 168-slot instanced crowd renderer |
+| `game/src/gas-station.js` | the Solano Fuel forecourt: merged canopy, islands, kiosk, painted ENTER/EXIT lanes and colliders, pads beside the islands, pump slots, player service and the NPC pull-in/dock/pump/pull-out state machine with jam recovery and the outer-lane merge |
+| `game/src/traffic.js` | the `Traffic` class and update loop (the camera is passed to the view-aware car AI), ambient seeding, beach/mall staging, density, `canRecycle`/`inViewAt` and public wrappers |
+| `game/src/traffic-cars.js` | the 18 two-lane cars: drive/turn/lanechange/recover state machine, signal and crosser/oncoming yields, lane-relative gaps, frustum-aware spawn and recycle (`makeView`, `canRecycle`, `canSpawnAt`), off-grid rehome and ejection |
+| `game/src/traffic-lanes.js` | the two-lane geometry: inner/outer offsets, lane positions and yaw, next/adjacent road helpers and the `laneOnMap` edge check |
+| `game/src/traffic-routing.js` | intersection maneuver choice (straight/near/far, edge-safe) and the cubic Bezier turn polyline |
+| `game/src/traffic-peds.js` | pedestrian spawn, sidewalk/crossing routes, stuck recovery (`blockedTime`/`recoverPed`), social-mode hooks, `floorY`/`riding` for mall rides, panic, armed witnesses, hits and death |
+| `game/src/traffic-crowd.js` | the 168-slot instanced crowd renderer (ten parts, including the cigarette shown for smokers) |
 | `game/src/traffic-signals.js` | the shared 18 s signal clock, merged pole/housing mesh, six instanced lamp sets and the night pool |
-| `game/src/mall.js` | the Solano Mall shell: walls, glass doors, skylight, mezzanine, six shop bays, the food court and its 24 seats, the jewelry register and the hall lights |
+| `game/src/mall.js` | the two-storey Solano Mall shell: walls, glass doors, skylight, upper facade band, six ground shop bays, the food court and its 24 seats, the jewelry register and the hall lights |
+| `game/src/mall-upper.js` | the upper floor at y = 4.5: slab ring and atrium railings, two escalators with one instanced step band, STAFF ONLY player-only gates, upper shops, SKY CAFE, six upper benches (12 seats) and sight-only colliders |
 | `game/src/parking.js` | the 26-stall lot, instanced static cars and their colliders, clock-driven occupancy, parked-car theft and the valet storage |
-| `game/src/mall-life.js` | the shopper schedule from the clock, mall routes, door transit and chair allocation |
+| `game/src/mall-life.js` | the shopper schedule from the clock, ring-corridor routes, escalator rides (`mallLevel`/`floorY`/`riding`), door transit and level-aware chair allocation |
+| `game/src/social-spots.js` | the eight street-bench anchors and twelve chat/smoke/bench social spots |
+| `game/src/social-life.js` | the `SocialLife` lifecycle: spot validation, settle/refill/despawn, chat facing, seeded smoke puffs and bench sitting |
 | `game/src/robbery.js` | the one-per-reset register robbery, alarm, two security guards, crowd panic and the counter cash drop |
 | `game/src/interactions.js` | the contextual **E** layer and its priority: stand, sit, rob, steal, valet, retrieve, then vehicle entry, plus **SERVICE** at a pump while driving |
 | `game/src/police.js` | wanted level, pursuit driving, search/decay, roadblocks, the 911 call, response roster, busted/wasted and chase staging |
@@ -60,7 +65,7 @@ to the repository root.
 | `game/src/player-controls.js` | movement, driving, vehicle enter/exit, contacts and the chase camera |
 | `game/src/player-combat.js` | hitscan guns, the knife swing, aiming, damage and healing |
 | `game/src/humanoid.js` | Rae's low-poly body, walk/run/aim cycle and the melee arm stab pose |
-| `game/src/effects.js` | sparks, smoke, flashes, tracers, explosions, skid marks, vehicle lights, screen shake and hurt accumulation |
+| `game/src/effects.js` | sparks, smoke (with an optional seeded `rng`), flashes, tracers, explosions, skid marks, vehicle lights, screen shake and hurt accumulation |
 | `game/src/audio.js` | the WebAudio engine, sirens, guns, impacts, horn, UI blips, stings and the three procedural synthwave/chiptune/surf fallback beds |
 | `game/src/radio.js` | the two-deck OGG player: crossfade, auto-advance, station/track wrap, master volume and mute, missing-file fallback and OFF AIR |
 | `game/src/hud.js` | the `Hud` class: canvas, state, update and draw orchestration |
@@ -84,20 +89,22 @@ to the repository root.
 | `main.ts` | entry build: copy `game/` and `screenshots/` under `MAKEFUN_OUTPUT_DIR`, write `dossier.json`, support `--check` |
 | `serve.ts` | the development static server |
 | `vendor/makefun-game.ts` | the bounty's dossier library |
-| `tools/capture.mjs` | stdlib-only headless-Chrome screenshot driver; the four JPEGs at 1280×720 plus the heist and Solano Fuel gallery stills |
+| `tools/capture.mjs` | stdlib-only headless-Chrome screenshot driver; the four JPEGs at 1280×720 plus the heist and Solano Fuel gallery stills; `--perf` prints the median 60-frame time |
 | `tools/capture-media.mjs` | README media driver: the 36-frame overview GIF and the combat still; needs ffmpeg |
 | `tools/test-npc-loot.mjs` | the stdlib-only headless-Chrome E2E harness: static server, CDP client, runner and report |
-| `tools/e2e/groups/` | the 28 E2E groups in seven modules (movement, combat, crowd, vehicles, world, city life, mall/station) |
+| `tools/e2e/groups/` | the 39 E2E groups in eleven modules (movement, combat, crowd, vehicles, world, city life, mall/station, street/station, social life, mall upper, smart traffic) |
 | `test/loot.test.mjs` | pure loot table |
 | `test/fuel.test.mjs` | pure fuel drain, HUD percent and service quote |
 | `test/radio.test.mjs` | station order, track data, OGG files, budget and MUSIC.md credits |
+| `test/lanes.test.mjs` | two-lane geometry, offsets and the map-edge check |
+| `test/routing.test.mjs` | turn selection, grid guards and Bezier turn paths |
 
 ## Documentation
 
 | Path | Contents |
 | --- | --- |
 | `docs/guide/` | this reader's guide: story, city, driving, combat, radio, HUD/audio, building, testing, source map |
-| `docs/superpowers/specs/` | design specs for the living city, NPC death/loot, murder heat and knife, radio playlists, polish pass |
+| `docs/superpowers/specs/` | design specs for the living city, NPC death/loot, murder heat and knife, radio playlists, polish pass, structure refactor and city life/smart traffic |
 | `docs/superpowers/plans/` | implementation plans for the same phases |
 | `docs/audio/suno-radio-prompts.md` | generation prompts and lyrics for the eighteen tracks |
 | `docs/media/` | the overview GIF, the combat still, the heist gallery still and the Solano Fuel gallery still |
@@ -113,7 +120,7 @@ vehicles, missions, activities, pickups, effects, environment, the mall doors,
 signals, HUD and radio. `window.__neon` exposes a read-only live state plus
 debug handles for traffic, player, police, missions, pickups, vehicles,
 effects, signals, world, environment, HUD, radio, interactions, parking,
-gasStation, mall life and the robbery; `__neon.mall`, `__neon.parking`,
+gasStation, mall life, social life and the robbery; `__neon.mall`, `__neon.parking`,
 `__neon.robbery` and `__neon.state` are the live read-only summaries, and
 `__neon.state.vehicle.fuel` is the tank the HUD draws. The screenshot tooling
 uses `?shot=` to build a real world, run a fixed number of steps and freeze;

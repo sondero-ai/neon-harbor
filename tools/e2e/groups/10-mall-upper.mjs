@@ -92,6 +92,9 @@ export const groups = [
       for (let i = 0; i < 100 && ped.riding; i += 1) neon.advance(0.1);
       check('test 34: the shopper reaches the upper floor', ped.mallLevel === 1 && Math.abs(ped.y - 4.5) < 0.05,
         JSON.stringify({ level: ped.mallLevel, y: ped.y }));
+      check('test 34: the QA state counts the upstairs shoppers',
+        (neon.state?.mall?.upperShoppers ?? 0) >= 1,
+        JSON.stringify(neon.state?.mall ?? null));
       for (let i = 0; i < 300 && ped.mallLevel === 1; i += 1) neon.advance(0.1);
       check('test 34: the shopper comes back down', ped.mallLevel === 0 && ped.active === true,
         JSON.stringify({ level: ped.mallLevel, active: ped.active }));

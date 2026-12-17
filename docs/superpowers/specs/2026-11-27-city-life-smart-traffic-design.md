@@ -1,7 +1,20 @@
 # City life and smart traffic
 
-Status: proposed — 2026-11-27. Base `main` at `bc66fb4` (post-refactor).
+Status: implemented — 2026-12-17. Base `main` at `bc66fb4` (post-refactor).
 Branch `city-life-smart-traffic`; rollback tag `pre-city-life-smart-traffic`.
+Merge to `main` and the `gh-pages` deploy await operator confirmation.
+
+Implementation evidence (2026-12-17, same machine and headless harness):
+27/27 unit tests (3 fuel, 4 loot, 5 radio, 7 lanes, 8 routing); E2E
+501 ok, 0 not ok, `PASS: all checks passed`; `MAKEFUN_OUTPUT_DIR=out node
+main.ts --check` PASS. Draw calls / median 60-frame time: chase 404 /
+10.30 ms (ceiling 430; main baseline 400 / 8.0–8.2 ms, within 1.3×),
+blockade 407 / 10.30 ms (ceiling 430), mall interior 225 / 12.60 ms
+(ceiling 260), title 352 / 11.40 ms (ceiling 380), heist 408 / 7.60 ms,
+station 244 / 6.70 ms (ceiling 290). Media: four 1280×720 screenshots
+(<= 182.9 KiB each, the mall interior shows the escalator and upper
+floor), gallery stills 1280×720, overview GIF 800×450, 36 frames,
+4.06 MiB.
 
 ## Why
 

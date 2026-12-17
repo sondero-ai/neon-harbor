@@ -10,6 +10,17 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-27-city-life-smart-traffic-design.md`
 
+**Status:** implemented on branch `city-life-smart-traffic` — 2026-12-17
+(commits `9338246`..`8b9ba49`, docs on top). Tasks 1–12 are complete; Task 12 step 10 (merge
+and deploy) awaits operator confirmation.
+
+**Evidence (2026-12-17):** 27/27 unit tests (3 fuel, 4 loot, 5 radio, 7 lanes,
+8 routing); E2E 501 ok, 0 not ok, `PASS: all checks passed`; `check PASS`.
+Draw calls / median frame: chase 404 / 10.30 ms (ceiling 430, main 400 /
+8.0–8.2 ms), blockade 407 / 10.30 ms, mall interior 225 / 12.60 ms (ceiling
+260), title 352 / 11.40 ms (ceiling 380), station 244 / 6.70 ms (ceiling 290).
+Screenshots 1280×720 <= 182.9 KiB; GIF 800×450, 36 frames, 4.06 MiB.
+
 ---
 
 ## Global Constraints
@@ -97,7 +108,7 @@ These are the five failure modes the spec implies but no single feature visibly 
 - Consumes: existing `buildSigns(world)` and the test harness `groups` arrays.
 - Produces: `groups` in `08-street-station.mjs`; test names prefixed `test 29`.
 
-- [ ] **Step 1: Create the branch and tag the rollback point**
+- [x] **Step 1: Create the branch and tag the rollback point**
 
 ```bash
 cd "D:/Proyek Penting/neon-harbor"
@@ -110,7 +121,7 @@ git rev-parse --short HEAD
 
 Expected: tag created at `bc66fb4` (or the current `main` if it has moved); branch checked out clean.
 
-- [ ] **Step 2: Run the baseline suites and record the evidence**
+- [x] **Step 2: Run the baseline suites and record the evidence**
 
 ```bash
 node --test test/fuel.test.mjs test/loot.test.mjs test/radio.test.mjs
@@ -120,7 +131,7 @@ MAKEFUN_OUTPUT_DIR=out node main.ts --check
 
 Expected: 12 unit tests pass, `PASS: all checks passed` with 379 checks, `check PASS`. Record the numbers in the commit body. If any baseline fails, stop and report it before touching code.
 
-- [ ] **Step 3: Add a `--only` filter to the E2E harness**
+- [x] **Step 3: Add a `--only` filter to the E2E harness**
 
 In `tools/test-npc-loot.mjs`, rename the combined array to `ALL_TESTS` and filter it:
 
@@ -139,7 +150,7 @@ node tools/test-npc-loot.mjs --only "test 1"
 
 Expected: only the test 1 group runs and prints its checks; no failures.
 
-- [ ] **Step 4: Write the failing blade-sign test**
+- [x] **Step 4: Write the failing blade-sign test**
 
 Create `tools/e2e/groups/08-street-station.mjs`:
 
@@ -189,7 +200,7 @@ Register it in `tools/test-npc-loot.mjs`:
 import { groups as g08 } from './e2e/groups/08-street-station.mjs';
 ```
 
-- [ ] **Step 5: Run the test to verify it fails**
+- [x] **Step 5: Run the test to verify it fails**
 
 ```bash
 node tools/test-npc-loot.mjs --only "test 29"
@@ -197,7 +208,7 @@ node tools/test-npc-loot.mjs --only "test 29"
 
 Expected: `not ok` for the four landmark-block blade checks; the four remaining-blade checks pass.
 
-- [ ] **Step 6: Skip the blade signs on the two landmark blocks**
+- [x] **Step 6: Skip the blade signs on the two landmark blocks**
 
 In `buildSigns()` in `game/src/world/props.js`, filter the blade x list on both kerbs:
 
@@ -211,7 +222,7 @@ const bladeX = [-108, -54, 54, 108].filter((x) => !LANDMARK_BLOCKS.has(x));
 
 Iterate `bladeX` in both loops. Keep the remaining four blades' titles and colours aligned to their original x values by selecting from the original title arrays with the kept indexes; no orphan titles or mismatched colours.
 
-- [ ] **Step 7: Run the test to verify it passes**
+- [x] **Step 7: Run the test to verify it passes**
 
 ```bash
 node tools/test-npc-loot.mjs --only "test 29"
@@ -219,7 +230,7 @@ node tools/test-npc-loot.mjs --only "test 29"
 
 Expected: every test 29 check is `ok`.
 
-- [ ] **Step 8: Run the full E2E suite**
+- [x] **Step 8: Run the full E2E suite**
 
 ```bash
 node tools/test-npc-loot.mjs
@@ -227,7 +238,7 @@ node tools/test-npc-loot.mjs
 
 Expected: `PASS: all checks passed` (existing 379 + new 8 checks).
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add game/src/world/props.js tools/e2e/groups/08-street-station.mjs tools/test-npc-loot.mjs
@@ -248,7 +259,7 @@ git commit -m "fix: stop blade signs hiding the fuel and mall landmarks"
 - Consumes: `canvasTexture` from `geo.js`; `PUMP_POINTS`/`PUMP_SLOTS` from `gas-station.js`; `atPump`.
 - Produces: `PUMP_SLOTS = [{ x: -100, z: -10, yaw: -Math.PI / 2, pump: 0 }, { x: -100, z: 10, yaw: -Math.PI / 2, pump: 1 }]`, `PUMP_POINTS = [{ x: -100, z: -8 }, { x: -100, z: 8 }]`, named meshes `solano-enter-decal` and `solano-exit-decal`.
 
-- [ ] **Step 1: Write the failing pad and paint checks**
+- [x] **Step 1: Write the failing pad and paint checks**
 
 Append a test 30 to `08-street-station.mjs` (shot `'street'`):
 
@@ -294,7 +305,7 @@ Append a test 30 to `08-street-station.mjs` (shot `'street'`):
 },
 ```
 
-- [ ] **Step 2: Run to verify it fails**
+- [x] **Step 2: Run to verify it fails**
 
 ```bash
 node tools/test-npc-loot.mjs --only "test 30"
@@ -302,7 +313,7 @@ node tools/test-npc-loot.mjs --only "test 30"
 
 Expected: pad, nozzle and decal checks fail; the hooks check passes.
 
-- [ ] **Step 3: Add the ground-decal helper to `game/src/geo.js`**
+- [x] **Step 3: Add the ground-decal helper to `game/src/geo.js`**
 
 ```js
 /** A flat, transparent paint decal: cream text on transparent, no fill. */
@@ -324,7 +335,7 @@ export function makePaintDecal({ title, sub = '', width = 512, height = 256, col
 
 `canvasTexture` is already exported from `geo.js`; no repeat is needed.
 
-- [ ] **Step 4: Move the pads and nozzles**
+- [x] **Step 4: Move the pads and nozzles**
 
 In `game/src/gas-station.js`:
 
@@ -341,7 +352,7 @@ export const PUMP_SLOTS = [
 
 The pump-bay paint loops already read `PUMP_SLOTS`; update any literal comments that describe the old east-side pads. The player SERVICE reach (3.5 m) now measures 2.0 m from pad centre to nozzle.
 
-- [ ] **Step 5: Paint the entry and exit lanes and the two decals**
+- [x] **Step 5: Paint the entry and exit lanes and the two decals**
 
 In the station constructor's paint section:
 
@@ -371,7 +382,7 @@ group.add(enterDecal);
 
 Mirror it for `solano-exit-decal` at `(-86.0, 0.03, 18)` with the rotation that reads from the road. Import `makePaintDecal` from `./geo.js`.
 
-- [ ] **Step 6: Update test 27 to the new pad poses**
+- [x] **Step 6: Update test 27 to the new pad poses**
 
 In `tools/e2e/groups/07-mall-station.mjs` test 27:
 
@@ -382,7 +393,7 @@ In `tools/e2e/groups/07-mall-station.mjs` test 27:
 - `vehicles.spawn('muscle', { x: -96.5, z: 11, ... })` -> `{ x: -100, z: 10, ... }`.
 - The SERVICE quote stays `$123` because the car fuel/condition values are unchanged.
 
-- [ ] **Step 7: Run the focused tests**
+- [x] **Step 7: Run the focused tests**
 
 ```bash
 node tools/test-npc-loot.mjs --only "test 27"
@@ -391,7 +402,7 @@ node tools/test-npc-loot.mjs --only "test 30"
 
 Expected: both groups pass. If SERVICE fails, the pad is outside `atPump` reach; fix the points, not the reach.
 
-- [ ] **Step 8: Run the full suite and the entry check**
+- [x] **Step 8: Run the full suite and the entry check**
 
 ```bash
 node tools/test-npc-loot.mjs
@@ -400,7 +411,7 @@ MAKEFUN_OUTPUT_DIR=out node main.ts --check
 
 Expected: `PASS: all checks passed`; `check PASS`.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add game/src/geo.js game/src/gas-station.js tools/e2e/groups/07-mall-station.mjs tools/e2e/groups/08-street-station.mjs
@@ -419,7 +430,7 @@ git commit -m "fix: centre the fuel pads and paint the forecourt lanes"
 - Consumes: `PUMP_SLOTS`, `station.slots`, `station.updateCar(car, dt)`, `car.setPose`, `car.pitch`, `car.roll`.
 - Produces: `ai.mode` values `'pullin' | 'dock' | 'pump' | 'pullout' | 'drive'`; docked pose equals the slot pose.
 
-- [ ] **Step 1: Write the failing docking test**
+- [x] **Step 1: Write the failing docking test**
 
 Add to test 30 after the pad checks:
 
@@ -453,7 +464,7 @@ check(
 );
 ```
 
-- [ ] **Step 2: Run to verify it fails**
+- [x] **Step 2: Run to verify it fails**
 
 ```bash
 node tools/test-npc-loot.mjs --only "test 30"
@@ -461,7 +472,7 @@ node tools/test-npc-loot.mjs --only "test 30"
 
 Expected: the docking check fails (the car stops within 1.5 m at an arbitrary heading).
 
-- [ ] **Step 3: Add the `dock` state**
+- [x] **Step 3: Add the `dock` state**
 
 In `gas-station.js` `updateCar`:
 
@@ -474,7 +485,7 @@ In `gas-station.js` `updateCar`:
 - During `pump`, force `car.pitch = 0; car.roll = 0;` and keep the exact pose.
 - If `dock` exceeds 6 s: reverse at 1.2 m/s for 1.2 m, then re-enter `dock` once. A second failure sets the exact pose directly so the slot never jams.
 
-- [ ] **Step 4: Rebuild the approach and pull-out waypoints**
+- [x] **Step 4: Rebuild the approach and pull-out waypoints**
 
 `approachFor(slot)`:
 
@@ -492,7 +503,7 @@ The first exit leg moves 1.4 m outward so the body clears the west canopy column
 
 The exact merge x is the current outer lane; Task 11 finalises it. Every point must be clear of islands, columns and kiosk.
 
-- [ ] **Step 5: Replace the 12-second removal fallback**
+- [x] **Step 5: Replace the 12-second removal fallback**
 
 In `updateCar`, replace the removal with a recovery loop:
 
@@ -515,7 +526,7 @@ if (ai.stuckTime > 12) {
 
 `traffic.canRecycle(car)` is produced in Task 10. Until then, use a local guard `Math.hypot(car.position.x - player.x, car.position.z - player.z) > 80`; Task 10 replaces it with the shared view test.
 
-- [ ] **Step 6: Add the jam and path-clear tests**
+- [x] **Step 6: Add the jam and path-clear tests**
 
 In test 30:
 
@@ -528,7 +539,7 @@ check('test 30: the forecourt exit is clear', pathClear([{ x: -103, z: 10 }, { x
 
 For the jam: place a station-owned car in `pullin` with a waypoint inside the kiosk, keep the player at the station, advance 15 s, assert `!car.removed`; then teleport the player to `(-300, 200)` and advance until removed, asserting the removal only happens outside the guard.
 
-- [ ] **Step 7: Run the focused test**
+- [x] **Step 7: Run the focused test**
 
 ```bash
 node tools/test-npc-loot.mjs --only "test 30"
@@ -536,7 +547,7 @@ node tools/test-npc-loot.mjs --only "test 30"
 
 Expected: all checks pass, including docking and path clear.
 
-- [ ] **Step 8: Run the full suite and commit**
+- [x] **Step 8: Run the full suite and commit**
 
 ```bash
 node tools/test-npc-loot.mjs
@@ -557,7 +568,7 @@ git commit -m "fix: dock fuel cars squarely and recover a jammed forecourt"
 - Consumes: `traffic.walkToward`, `traffic.world.collides`, `traffic.despawnPed`, `traffic.setNextCorner`.
 - Produces: `ped.blockedTime`; `traffic.recoverPed(ped)`; `traffic.sidewalkCount()` counting active non-beach, non-mall, non-guard peds.
 
-- [ ] **Step 1: Write the failing recovery test**
+- [x] **Step 1: Write the failing recovery test**
 
 Create `tools/e2e/groups/09-social-life.mjs`:
 
@@ -603,7 +614,7 @@ export const groups = [
 
 Register `g09` in `tools/test-npc-loot.mjs`.
 
-- [ ] **Step 2: Run to verify it fails**
+- [x] **Step 2: Run to verify it fails**
 
 ```bash
 node tools/test-npc-loot.mjs --only "test 31"
@@ -611,7 +622,7 @@ node tools/test-npc-loot.mjs --only "test 31"
 
 Expected: the target check fails; the pedestrian keeps pushing at the same unreachable point.
 
-- [ ] **Step 3: Add `blockedTime` and recovery**
+- [x] **Step 3: Add `blockedTime` and recovery**
 
 In `spawnPed`, initialize `blockedTime: 0`.
 
@@ -683,7 +694,7 @@ export function recoverPed(traffic, ped) {
 
 Add the wrapper in `Traffic` and `sidewalkCount()`.
 
-- [ ] **Step 4: Run the focused test**
+- [x] **Step 4: Run the focused test**
 
 ```bash
 node tools/test-npc-loot.mjs --only "test 31"
@@ -691,7 +702,7 @@ node tools/test-npc-loot.mjs --only "test 31"
 
 Expected: both checks pass.
 
-- [ ] **Step 5: Run the full suite and commit**
+- [x] **Step 5: Run the full suite and commit**
 
 ```bash
 node tools/test-npc-loot.mjs
@@ -722,7 +733,7 @@ git commit -m "fix: let a blocked pedestrian recover its route"
 - Crowd part: `traffic.crowd.meshes.cig` with capacity `MAX_PEDS`.
 - `effects.smokePuff(x, y, z, { rng, ... })` uses `rng` for every random value when supplied.
 
-- [ ] **Step 1: Write the failing social test**
+- [x] **Step 1: Write the failing social test**
 
 Append test 32 to `09-social-life.mjs` (shot `'street'`):
 
@@ -772,7 +783,7 @@ Append test 32 to `09-social-life.mjs` (shot `'street'`):
 },
 ```
 
-- [ ] **Step 2: Run to verify it fails**
+- [x] **Step 2: Run to verify it fails**
 
 ```bash
 node tools/test-npc-loot.mjs --only "test 32"
@@ -780,7 +791,7 @@ node tools/test-npc-loot.mjs --only "test 32"
 
 Expected: `socialLife` missing, no social peds, no cig mesh.
 
-- [ ] **Step 3: Add the data module**
+- [x] **Step 3: Add the data module**
 
 Create `game/src/social-spots.js` with 8 benches and 12 spots. Example:
 
@@ -807,7 +818,7 @@ export const SOCIAL_SPOTS = [
 
 Validate every coordinate with `world.collides(x, z, 0.45) === false` at construction; drop or move any that fail.
 
-- [ ] **Step 4: Build benches in `world/props.js`**
+- [x] **Step 4: Build benches in `world/props.js`**
 
 Add `export function buildStreetBenches(world)`:
 
@@ -817,7 +828,7 @@ Add `export function buildStreetBenches(world)`:
 - Call `buildStreetBenches(this)` from `world.js` after `buildStreetlights(this)`.
 - Import `STREET_BENCHES` from `../social-spots.js`.
 
-- [ ] **Step 5: Add the social mode and smoking flag**
+- [x] **Step 5: Add the social mode and smoking flag**
 
 In `spawnPed`, accept `smoking = false` and `social = null` options; set `ped.smoking` and `ped.social`.
 
@@ -831,7 +842,7 @@ In `updatePeds`:
 
 `SocialLife.updatePed` returns `false` while standing in a chat or smoking (intentional), and `true` while walking back to a spot after panic or shuffling. Task 4's guard already exempts `mode === 'social'`.
 
-- [ ] **Step 6: Implement `SocialLife`**
+- [x] **Step 6: Implement `SocialLife`**
 
 `game/src/social-life.js`:
 
@@ -847,7 +858,7 @@ In `updatePeds`:
   - Bench: seat once, stay 20-60 in-game minutes, stand, wander one step, sit again.
 - `seatAt(ped, seat)` mirrors `MallLife.seatPed`, sets `ped.y = seat.y`, `ped.motion = 0`.
 
-- [ ] **Step 7: Add the cigarette part**
+- [x] **Step 7: Add the cigarette part**
 
 In `traffic-crowd.js`:
 
@@ -866,7 +877,7 @@ if (ped.smoking) {
 
 Tune the offset so it reads at 300 px.
 
-- [ ] **Step 8: Make smoke deterministic**
+- [x] **Step 8: Make smoke deterministic**
 
 In `effects.js`:
 
@@ -884,7 +895,7 @@ smokePuff(x, y, z, { scale = 1.8, life = 1.8, color = 0x806e73, rise = 1.1, rng 
 
 Existing call sites keep `Math.random`.
 
-- [ ] **Step 9: Wire `SocialLife` in `main.js`**
+- [x] **Step 9: Wire `SocialLife` in `main.js`**
 
 ```js
 import { SocialLife } from './social-life.js';
@@ -895,7 +906,7 @@ this.traffic.socialLife = this.socialLife;
 
 Call `this.socialLife.reset()` in the city-reset path next to `mallLife.reset()`, `this.socialLife.update(dt, this.player)` next to `mallLife.update`, and expose it in `window.__neon.debug.socialLife`.
 
-- [ ] **Step 10: Run the focused test, then the full suite**
+- [x] **Step 10: Run the focused test, then the full suite**
 
 ```bash
 node tools/test-npc-loot.mjs --only "test 32"
@@ -904,7 +915,7 @@ node tools/test-npc-loot.mjs
 
 Expected: all test 32 checks pass; no regression in tests 10 or 21-27.
 
-- [ ] **Step 11: Commit**
+- [x] **Step 11: Commit**
 
 ```bash
 git add game/src/social-spots.js game/src/social-life.js game/src/traffic-peds.js game/src/traffic.js game/src/traffic-crowd.js game/src/effects.js game/src/world/props.js game/src/world.js game/src/main.js tools/e2e/groups/09-social-life.mjs tools/test-npc-loot.mjs
@@ -930,7 +941,7 @@ git commit -m "feat: add sidewalk chats, benches and smokers"
 - `mall.gates`: `{ x, z, width, depth }`.
 - `world.sightColliders`: AABB colliders used by raycast/clipCamera only.
 
-- [ ] **Step 1: Write the failing mall-structure test**
+- [x] **Step 1: Write the failing mall-structure test**
 
 Create `tools/e2e/groups/10-mall-upper.mjs`:
 
@@ -991,7 +1002,7 @@ export const groups = [
 ];
 ```
 
-- [ ] **Step 2: Run to verify it fails**
+- [x] **Step 2: Run to verify it fails**
 
 ```bash
 node tools/test-npc-loot.mjs --only "test 33"
@@ -999,7 +1010,7 @@ node tools/test-npc-loot.mjs --only "test 33"
 
 Expected: upper floor, escalator, gate and sight-collider checks fail.
 
-- [ ] **Step 3: Add sight colliders to the world queries**
+- [x] **Step 3: Add sight colliders to the world queries**
 
 `world.js` constructor: `this.sightColliders = [];`.
 
@@ -1014,7 +1025,7 @@ function* allRayBoxes(world) {
 
 Use `allRayBoxes(world)` in `raycast` and in `clipCamera`'s box loop. Do not use it in `collides` or `resolveCircle`.
 
-- [ ] **Step 4: Build the upper floor in `mall-upper.js`**
+- [x] **Step 4: Build the upper floor in `mall-upper.js`**
 
 `buildMallUpper` adds:
 
@@ -1028,7 +1039,7 @@ Use `allRayBoxes(world)` in `raycast` and in `clipCamera`'s box loop. Do not use
 
 Return `{ upperFloor, escalators, gates, seats, update, sightColliders }`.
 
-- [ ] **Step 5: Raise the mall shell and integrate**
+- [x] **Step 5: Raise the mall shell and integrate**
 
 In `mall.js`:
 
@@ -1040,7 +1051,7 @@ In `mall.js`:
 - Call `buildMallUpper(world, group, MALL_BOUNDS, { floorY, ceilingY: MALL_CEILING })`; store `mall.upperFloor`, `mall.escalators`, `mall.gates`; push the returned seats into `world.seats` and `mall.seats`.
 - Extend `mall.update(dt, player)` to call `upper.update(dt)`.
 
-- [ ] **Step 6: Filter player seats and use seat height**
+- [x] **Step 6: Filter player seats and use seat height**
 
 `interactions.js` `nearestSeat`:
 
@@ -1054,7 +1065,7 @@ if (seat.playerSeat === false) continue;
 this.position.set(seat.x, Number.isFinite(seat.y) ? seat.y : this.world.groundHeightAt(seat.x, seat.z), seat.z);
 ```
 
-- [ ] **Step 7: Run the focused test**
+- [x] **Step 7: Run the focused test**
 
 ```bash
 node tools/test-npc-loot.mjs --only "test 33"
@@ -1062,7 +1073,7 @@ node tools/test-npc-loot.mjs --only "test 33"
 
 Expected: every check passes. If the player walks up, the gate collider is missing or too shallow; fix the collider, not the test.
 
-- [ ] **Step 8: Run the full suite and commit**
+- [x] **Step 8: Run the full suite and commit**
 
 ```bash
 node tools/test-npc-loot.mjs
@@ -1084,7 +1095,7 @@ git commit -m "feat: add the two-storey mall shell and escalators"
 - Route waypoints: `{ type: 'walk', x, z, level }` and `{ type: 'escalator', id, entry, exit, level }`.
 - `mall.escalators` from Task 6.
 
-- [ ] **Step 1: Write the failing ride test**
+- [x] **Step 1: Write the failing ride test**
 
 Append test 34 to `10-mall-upper.mjs`:
 
@@ -1146,7 +1157,7 @@ Append test 34 to `10-mall-upper.mjs`:
 },
 ```
 
-- [ ] **Step 2: Run to verify it fails**
+- [x] **Step 2: Run to verify it fails**
 
 ```bash
 node tools/test-npc-loot.mjs --only "test 34"
@@ -1154,7 +1165,7 @@ node tools/test-npc-loot.mjs --only "test 34"
 
 Expected: riding never starts; the upper-floor check fails.
 
-- [ ] **Step 3: Add `floorY` and riding to the pedestrian update**
+- [x] **Step 3: Add `floorY` and riding to the pedestrian update**
 
 In `traffic-peds.js`:
 
@@ -1170,7 +1181,7 @@ if (!ped.riding) {
 
 - `mode === 'mall'` remains exempt from stuck recovery.
 
-- [ ] **Step 4: Extend `MallLife` routes**
+- [x] **Step 4: Extend `MallLife` routes**
 
 In `mall-life.js`:
 
@@ -1193,7 +1204,7 @@ route.push({ type: 'walk', ...DOOR_INSIDE[toDoor], level: 0 });
 
 `up`/`down` come from `this.mall.escalators`.
 
-- [ ] **Step 5: Implement the ride**
+- [x] **Step 5: Implement the ride**
 
 In `MallLife.updatePed`:
 
@@ -1223,14 +1234,14 @@ if (ped.riding) {
 
 When a walking waypoint has `type === 'escalator'`, start `ped.riding = { run: this.mall.escalators.find((entry) => entry.id === waypoint.id), t: 0 }` and return false.
 
-- [ ] **Step 6: Seats upstairs**
+- [x] **Step 6: Seats upstairs**
 
 - `seatPed` sets `ped.mallLevel = seat.level === 1 ? 1 : 0`, `ped.floorY = ped.mallLevel === 1 ? 4.5 : 0.16`, and `ped.y = seat.y ?? groundHeightAt(...)`.
 - `freeSeatNear` only accepts seats on the ped's current level (`(seat.level ?? 0) === ped.mallLevel`).
 - `standPed` sets `mallLevel` and `floorY` from the next waypoint's level.
 - `reset` clears `mallLevel`, `floorY`, `riding` for every shopper.
 
-- [ ] **Step 7: Run the focused tests**
+- [x] **Step 7: Run the focused tests**
 
 ```bash
 node tools/test-npc-loot.mjs --only "test 34"
@@ -1239,7 +1250,7 @@ node tools/test-npc-loot.mjs --only "test 25"
 
 Expected: both pass; test 25's dusk/night shopper and seat checks still pass.
 
-- [ ] **Step 8: Run the full suite and commit**
+- [x] **Step 8: Run the full suite and commit**
 
 ```bash
 node tools/test-npc-loot.mjs
@@ -1265,7 +1276,7 @@ git commit -m "feat: send mall shoppers up and down the escalators"
 - `crossLines(axis)` -> `ROADS_X` for axis x, `ROADS_Z` for axis z.
 - `nextRoad(axis, line, direction, along, roads = crossLines(axis)) -> number|null`.
 
-- [ ] **Step 1: Write the failing unit test**
+- [x] **Step 1: Write the failing unit test**
 
 Create `test/lanes.test.mjs`:
 
@@ -1314,7 +1325,7 @@ test('laneAt builds the lane object', () => {
 });
 ```
 
-- [ ] **Step 2: Run to verify it fails**
+- [x] **Step 2: Run to verify it fails**
 
 ```bash
 node --test test/lanes.test.mjs
@@ -1322,7 +1333,7 @@ node --test test/lanes.test.mjs
 
 Expected: `ERR_MODULE_NOT_FOUND` for `traffic-lanes.js`.
 
-- [ ] **Step 3: Implement `game/src/traffic-lanes.js`**
+- [x] **Step 3: Implement `game/src/traffic-lanes.js`**
 
 ```js
 import { ROADS_X, ROADS_Z } from './config.js';
@@ -1368,7 +1379,7 @@ export function nextRoad(axis, line, direction, along, roads = crossLines(axis))
 }
 ```
 
-- [ ] **Step 4: Run the unit test**
+- [x] **Step 4: Run the unit test**
 
 ```bash
 node --test test/lanes.test.mjs
@@ -1376,7 +1387,7 @@ node --test test/lanes.test.mjs
 
 Expected: 6 tests pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add game/src/traffic-lanes.js test/lanes.test.mjs
@@ -1399,7 +1410,7 @@ git commit -m "feat: add the two-lane road model"
 - `turnExitPoint(fromLane, toLane, exit = 12.4) -> { x, z }`.
 - `buildTurnPolyline(fromLane, toLane, crossLine, entry = 12.4, exit = 12.4) -> [{ x, z }]`, sampled about every 0.5 m.
 
-- [ ] **Step 1: Write the failing unit test**
+- [x] **Step 1: Write the failing unit test**
 
 Create `test/routing.test.mjs`:
 
@@ -1480,7 +1491,7 @@ test('the turn polyline stays in the intersection quadrant', () => {
 
 The numeric bounds are the actual entry/exit quadrant plus 1 m; widen them only if the builder's control points require it, never to hide an off-lane path.
 
-- [ ] **Step 2: Run to verify it fails**
+- [x] **Step 2: Run to verify it fails**
 
 ```bash
 node --test test/routing.test.mjs
@@ -1488,7 +1499,7 @@ node --test test/routing.test.mjs
 
 Expected: module not found.
 
-- [ ] **Step 3: Implement `game/src/traffic-routing.js`**
+- [x] **Step 3: Implement `game/src/traffic-routing.js`**
 
 - `chooseManeuver`: roll thresholds as above. Target lane:
   - axis `x`: target axis `z`; target direction = near ? `lane.direction` : `-lane.direction`; target line = `crossLine`; target offset = `lane.offset`.
@@ -1502,7 +1513,7 @@ Expected: module not found.
   - `lanePosition(toLane.axis, toLane.line, toLane.direction, toLane.offset, fromLane.line + toLane.direction * exit)`.
 - `buildTurnPolyline`: cubic Bezier from `turnEntryPoint` to `turnExitPoint`; control points 5 m along each lane's forward direction; sample `Math.max(12, Math.ceil(chord / 0.5))` points; return `{ x, z }` objects. Handle the degenerate case (entry == exit) by returning the two endpoints.
 
-- [ ] **Step 4: Run the unit tests**
+- [x] **Step 4: Run the unit tests**
 
 ```bash
 node --test test/routing.test.mjs
@@ -1511,7 +1522,7 @@ node --test test/lanes.test.mjs
 
 Expected: all routing tests pass; lanes still pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add game/src/traffic-routing.js test/routing.test.mjs
@@ -1536,7 +1547,7 @@ git commit -m "feat: choose turns and build intersection paths"
   - `traffic.canRecycle(car)` (uses the camera stored by the latest `traffic.update(dt, elapsed, camera)`) and `traffic.update(dt, elapsed, camera)`.
   - `ai.mode` values `'drive' | 'lanechange' | 'turn' | 'recover' | station modes`.
 
-- [ ] **Step 1: Write the failing turn and lane-change tests**
+- [x] **Step 1: Write the failing turn and lane-change tests**
 
 Create `tools/e2e/groups/11-smart-traffic.mjs`:
 
@@ -1641,7 +1652,7 @@ export const groups = [
 
 Register `g11` in `tools/test-npc-loot.mjs`.
 
-- [ ] **Step 2: Run to verify it fails**
+- [x] **Step 2: Run to verify it fails**
 
 ```bash
 node tools/test-npc-loot.mjs --only "test 35"
@@ -1650,7 +1661,7 @@ node tools/test-npc-loot.mjs --only "test 36"
 
 Expected: no turn, no lane change; the stuck car may be removed in view.
 
-- [ ] **Step 3: Rewrite `traffic-cars.js` around the lane model**
+- [x] **Step 3: Rewrite `traffic-cars.js` around the lane model**
 
 Keep `spawnLaneCar`, `spawnAmbientCar`, `removeCar`, `ejectDriver` signatures. Replace the AI section:
 
@@ -1686,7 +1697,7 @@ Keep `spawnLaneCar`, `spawnAmbientCar`, `removeCar`, `ejectDriver` signatures. R
   - Otherwise the point must not be inside the camera frustum with a 12 m margin.
 - `makeView(camera)`: build a `THREE.Frustum` from `camera.projectionMatrix * camera.matrixWorldInverse`, and return `{ contains(x, y, z, radius) { ... } }` using a sphere test. Update `camera.updateMatrixWorld()` once per call.
 
-- [ ] **Step 4: Pass the camera and export the view helpers**
+- [x] **Step 4: Pass the camera and export the view helpers**
 
 `traffic.js`:
 
@@ -1703,11 +1714,11 @@ update(dt, elapsed, camera = null) {
 
 Expose `canRecycle(car)` and `inViewAt(x, z)` on `Traffic`; both build a view from `this.camera` (or fall back to distance-only when it is null).
 
-- [ ] **Step 5: Update the station fallback to the shared test**
+- [x] **Step 5: Update the station fallback to the shared test**
 
 In `gas-station.js`, replace the local distance guard with `this.traffic?.canRecycle?.(car) === true`. Keep the 20 s failure timer from the spec.
 
-- [ ] **Step 6: Run the focused tests**
+- [x] **Step 6: Run the focused tests**
 
 ```bash
 node tools/test-npc-loot.mjs --only "test 35"
@@ -1716,7 +1727,7 @@ node tools/test-npc-loot.mjs --only "test 36"
 
 Expected: the turn, lane change, yield and view checks pass.
 
-- [ ] **Step 7: Run the full suite**
+- [x] **Step 7: Run the full suite**
 
 ```bash
 node tools/test-npc-loot.mjs
@@ -1724,7 +1735,7 @@ node tools/test-npc-loot.mjs
 
 Expected: all groups pass. Fix any assumption that hard-codes the old lane offset in tests 10, 21-28.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add game/src/traffic-cars.js game/src/traffic.js game/src/main.js game/src/gas-station.js tools/e2e/groups/11-smart-traffic.mjs tools/test-npc-loot.mjs
@@ -1745,7 +1756,7 @@ git commit -m "feat: teach traffic to turn, change lanes and recover"
 - Consumes: `LANE_OUTER`, `laneAt`, `lanePosition` from `traffic-lanes.js`.
 - Produces: station divert from the outer northbound lane `x = -86.0`; merge pose `(-86.0, 18, yaw 0)` with `ai = { axis:'z', line:-81, direction:1, offset:LANE_OUTER }`.
 
-- [ ] **Step 1: Write the failing station-lane test**
+- [x] **Step 1: Write the failing station-lane test**
 
 Add to test 30:
 
@@ -1764,7 +1775,7 @@ check('test 30: the station car rejoins the outer lane',
   JSON.stringify({ x: outer.position.x, z: outer.position.z, ai: outer.ai }));
 ```
 
-- [ ] **Step 2: Run to verify it fails**
+- [x] **Step 2: Run to verify it fails**
 
 ```bash
 node tools/test-npc-loot.mjs --only "test 30"
@@ -1772,7 +1783,7 @@ node tools/test-npc-loot.mjs --only "test 30"
 
 Expected: the merge x check fails against the old -84.2.
 
-- [ ] **Step 3: Update the divert and merge**
+- [x] **Step 3: Update the divert and merge**
 
 In `gas-station.js`:
 
@@ -1795,15 +1806,15 @@ delete ai.station;
 
 - Import `LANE_OUTER` from `./traffic-lanes.js`.
 
-- [ ] **Step 4: Update test 27 merge expectations**
+- [x] **Step 4: Update test 27 merge expectations**
 
 Replace the old `-84.2` assertions with `-86.0` in test 27 (the flagged car rejoin and the unflagged pass). Keep the lane offset assertion at 5.
 
-- [ ] **Step 5: Put the staged drive car in a real lane**
+- [x] **Step 5: Put the staged drive car in a real lane**
 
 In `shots.js`, change `drive.z` and `chase.drive.z` from `30.2` to `28.8` (inner eastbound lane). The parked story cars stay where they are; the smart traffic will pass them.
 
-- [ ] **Step 6: Run the focused tests**
+- [x] **Step 6: Run the focused tests**
 
 ```bash
 node tools/test-npc-loot.mjs --only "test 27"
@@ -1813,7 +1824,7 @@ node tools/test-npc-loot.mjs --only "test 35"
 
 Expected: all pass.
 
-- [ ] **Step 7: Run the full suite and the entry check**
+- [x] **Step 7: Run the full suite and the entry check**
 
 ```bash
 node tools/test-npc-loot.mjs
@@ -1822,7 +1833,7 @@ MAKEFUN_OUTPUT_DIR=out node main.ts --check
 
 Expected: `PASS: all checks passed`; `check PASS`.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add game/src/gas-station.js game/src/shots.js tools/e2e/groups/07-mall-station.mjs tools/e2e/groups/08-street-station.mjs
@@ -1842,7 +1853,7 @@ git commit -m "feat: merge fuel cars into the outer lane"
 - Consumes: all previous tasks; `window.__neon.measureFrames(60)` and `window.__neon.draws`.
 - Produces: updated docs, fresh media, measured draw calls and median frame times.
 
-- [ ] **Step 1: Add the `--perf` measurement to `tools/capture.mjs`**
+- [x] **Step 1: Add the `--perf` measurement to `tools/capture.mjs`**
 
 After the `const draws = await evaluate('window.__neon.draws');` line, when `process.argv.includes('--perf')`:
 
@@ -1853,7 +1864,7 @@ const median = samples[Math.floor(samples.length / 2)];
 console.log(`  median ${median.toFixed(2)} ms over ${perf.frames} frames`);
 ```
 
-- [ ] **Step 2: Measure before documenting**
+- [x] **Step 2: Measure before documenting**
 
 ```bash
 node tools/capture.mjs --perf
@@ -1861,7 +1872,7 @@ node tools/capture.mjs --perf
 
 Expected: each of the four shots prints its draw calls and a median frame time. Compare to the ceilings in Global Constraints; record the numbers.
 
-- [ ] **Step 3: Update the README**
+- [x] **Step 3: Update the README**
 
 Add or update the feature bullets and sections:
 
@@ -1872,7 +1883,7 @@ Add or update the feature bullets and sections:
 
 Update the screenshot table captions if the mall interior shot now shows the escalators.
 
-- [ ] **Step 4: Update the city guide**
+- [x] **Step 4: Update the city guide**
 
 `docs/guide/city.md`:
 
@@ -1881,14 +1892,14 @@ Update the screenshot table captions if the mall interior shot now shows the esc
 - Living city section: social spots, benches, smokers, stuck recovery, no player upper access.
 - Performance section: the measured numbers.
 
-- [ ] **Step 5: Update the driving guide**
+- [x] **Step 5: Update the driving guide**
 
 `docs/guide/driving.md`:
 
 - Traffic: two lanes per direction at offsets 1.8/5.0, left-hand traffic, signal queueing, near/far turns, far-turn yield, lane changes, recovery, view-aware recycling.
 - Fuel: pads and SERVICE reach, painted lanes, docking, recovery.
 
-- [ ] **Step 6: Update the testing guide and source map**
+- [x] **Step 6: Update the testing guide and source map**
 
 `docs/guide/testing.md`:
 
@@ -1901,7 +1912,7 @@ Update the screenshot table captions if the mall interior shot now shows the esc
 - Add `traffic-lanes.js`, `traffic-routing.js`, `social-spots.js`, `social-life.js`, `mall-upper.js`.
 - Note the new tests and groups.
 
-- [ ] **Step 7: Regenerate media and verify caps**
+- [x] **Step 7: Regenerate media and verify caps**
 
 ```bash
 node tools/capture.mjs
@@ -1919,7 +1930,7 @@ ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p
 
 Expected: four 1280x720 JPEGs, each <= 256 KiB, no clipped text, no overlaps. Inspect each at full resolution and at 300 px. The mall shot must show the escalators and upper floor.
 
-- [ ] **Step 8: Run the full gate**
+- [x] **Step 8: Run the full gate**
 
 ```bash
 node --test test/fuel.test.mjs test/loot.test.mjs test/radio.test.mjs test/lanes.test.mjs test/routing.test.mjs
@@ -1929,7 +1940,7 @@ MAKEFUN_OUTPUT_DIR=out node main.ts --check
 
 Expected: 18 unit tests pass; every E2E check `ok`; `check PASS`. Record the exact counts and draw calls in the commit body.
 
-- [ ] **Step 9: Update the design/plan status and commit**
+- [x] **Step 9: Update the design/plan status and commit**
 
 Set the spec and plan status to implemented with the measured evidence, then:
 

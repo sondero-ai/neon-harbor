@@ -6,13 +6,15 @@ All checks are dependency-free: Node's standard library for the unit tests
 and the harness, and headless Chrome through the DevTools protocol for the
 end-to-end suite. Run them from the repository root.
 
-## The five commands
+## The commands
 
 ```bash
 node --test test/fuel.test.mjs     # 3 tests
 node --test test/loot.test.mjs     # 4 tests
 node --test test/radio.test.mjs    # 5 tests
-node tools/test-npc-loot.mjs       # 379 E2E checks
+node --test test/lanes.test.mjs    # 7 tests
+node --test test/routing.test.mjs  # 8 tests
+node tools/test-npc-loot.mjs       # 501 E2E checks
 MAKEFUN_OUTPUT_DIR=out node main.ts --check
 ```
 
@@ -38,15 +40,33 @@ Checks the six-station order, the three unique tracks each, every file path
 against the prompt pack, the OGG headers and the 36 MB audio budget, and that
 `MUSIC.md` credits every track and the 2026-11-26 generation date. No browser.
 
-### End to end (`tools/test-npc-loot.mjs`, 379 checks)
+### Lanes (`test/lanes.test.mjs`, 7 tests)
+
+Pins the two-lane road model: the **1.8 m / 5.0 m** offsets, the left-hand
+lane positions for both axes and directions, the lane yaw per axis, the
+adjacent-lane toggle, `nextRoad` in each travel direction, the `laneAt`
+descriptor, and which edge lanes overhang the world bounds and are off the map
+(`laneOnMap`). No browser.
+
+### Turns and routing (`test/routing.test.mjs`, 8 tests)
+
+Pins the intersection routing: the 60/25/15 straight/near/far roll
+thresholds, near = left-hand cross lane and far = right-hand cross lane, the
+grid guard that never sends a car off the map, the forced turn at the last
+cross road, that no maneuver ever targets an off-map lane, the Bezier entry
+and exit points on the two lane lines, the polyline sample count, and the
+quadrant the arc stays inside. No browser.
+
+### End to end (`tools/test-npc-loot.mjs`, 501 checks)
 
 The harness serves `game/`, launches headless Chrome, drives the frozen
 `?shot=` scenes (`street`, `blockade`, `pier`, `mall-interior` and `station`)
 through `window.__neon`, and prints one `ok`/`not ok` line per check. The
-twenty-eight groups live in `tools/e2e/groups/` (seven modules); the runner in
+thirty-nine groups live in `tools/e2e/groups/` (eleven modules); the runner in
 `tools/test-npc-loot.mjs` only serves the pages, evaluates each group and
-reports. The last run printed `PASS: all checks passed` with 379 `ok` lines.
-The twenty-eight groups are:
+reports; `--only "<text>"` runs the groups whose name contains the text. The
+last run printed `PASS: all checks passed` with 501 `ok` lines. The
+thirty-nine groups are:
 
 1. **pedestrians** — chest hitbox, damage and death, the fall state, corpse
    cleanup, the 14 m panic radius and 6 s flee/recovery, loot pickup and the
@@ -101,8 +121,9 @@ The twenty-eight groups are:
 19. **volume settings** — the slider changes `audio.volume`, persists in the
     saved settings, syncs with the keyboard and mute toggle, and clamps 0–100.
 20. **ambient cars stay on the road grid** — a z-axis car spawns on an x road,
-    an x-axis car on a z road, and an off-grid beach car is removed by
-    `updateCars`.
+    an x-axis car on a z road, and an off-grid beach car is recycled or
+    rehomed onto a clear lane by `updateCars` instead of staying on the
+    sand.
 21. **pier is pedestrian-only** — the shack, five benches, four barrels,
     twelve crates and the railings are solid; the deck and ramp refuse every
     vehicle; sand refuses AI cars but not the player; a sedan cannot reach the
@@ -131,13 +152,59 @@ The twenty-eight groups are:
     nozzle reach, the kiosk/island/column colliders, clear pads and curb cuts,
     the player SERVICE quote and cash debit, the refusal and LOW FUEL toasts,
     an empty tank refusing throttle, a flagged NPC pull-in/pump/pull-out and
-    rejoin, an unflagged pass, both pumps busy, a third flagged car skipping,
-    pump 1 filling its car, 60 simulated seconds with no lane deadlock,
-    removing a pump car freeing its slot and a player carjack releasing the
-    pad it was on.
+    rejoin into the outer lane (`x = -86.0`, offset 5), an unflagged pass,
+    both pumps busy, a third flagged car skipping, both pumps settling
+    naturally without the pose fallback, 60 simulated seconds with no lane
+    deadlock, removing a pump car freeing its slot and a player carjack
+    releasing the pad it was on.
 28. **the station shot** — the registered `?shot=station` playing scene, a
     low-tank car staged on pad 0, a low-fuel car staged on the approach and
     live draw calls.
+29. **no blade sign hides a landmark sign** — the two blades on the Solano
+    Fuel (-108) and Solano Mall (54) blocks are gone on both kerbs, and the
+    four remaining blades are still mounted.
+30. **the fuel pads sit beside the pumps with painted lanes** — pad centres
+    `(-100, ±10)`, nozzles at `(-100, ±8)`, clear pads, the ENTER/EXIT
+    decals, a docking car landing on the pad line within 8 cm and 0.02 rad
+    with zero pitch/roll and no pose fallback, clear approach/exit paths and
+    legs for every divertible type, a jammed car that is not popped in view
+    and recycles once the player is far, an outer-lane car diverting and
+    rejoining at `x = -86.0`, and an inner-lane car driving past.
+30a. **every divertible type settles on both pads** — the sedan, taxi, sports
+    and muscle each dock naturally on pad 0 and pad 1; the van and pickup
+    never divert.
+30b. **an occupied pad is never snapped onto** — an NPC skips a pad holding
+    the player car, and a player car that arrives after the NPC claimed the
+    pad is never overlapped or snapped onto; the NPC backs off.
+31. **a blocked pedestrian recovers** — a pedestrian aimed through a building
+    re-rolls its target within 3 s, stays out of colliders and is never
+    frozen.
+31a. **a paused pedestrian does not accumulate a stale block** — a walker
+    resting at a deliberate pause keeps its target, keeps `blockedTime` at
+    zero and stays paused.
+32. **the sidewalk has chat groups, benches and smokers** — at least twelve
+    social pedestrians stage, the QA state reports the social counts, the
+    crowd has a cigarette instanced part, a street bench is occupied through
+    `world.seats`, a smoker puffs, chat partners face each other, panic frees
+    the bench, and a restored budget refills a chat spot without overshooting
+    the 64-walker cap.
+33. **the mall has a solid upper floor and two escalators** — the 4.5 m upper
+    floor, both runs and their opposite directions, the sight-only slab
+    (ground movement clear, a hall shot hitting the slab), a staff gate at
+    each lower landing that stops the walking player, and an upper seat the
+    player is never offered.
+34. **a shopper rides up, walks, and rides down** — a staged shopper boards
+    the up run, reaches `y = 4.5` (and the QA state counts the upstairs
+    shoppers), walks the ring, rides down and returns to ground level; a
+    seated shopper exists; panic frees a mall chair, stops a ride at the
+    nearer landing, never resumes the frozen ride, drops a killed rider to a
+    floor and keeps an upstairs panic on the slab.
+35. **cars turn, overtake and yield in the crosswalk** — a car starts and
+    finishes a turn at an intersection into a cross lane, a car blocked by a
+    stopped van changes lane to pass, and an approaching car stops for a
+    crosser in its lane instead of hitting it.
+36. **cars never pop inside the camera** — a stuck car 20 m from the player
+    stays in view, and is recycled once the player is far away.
 
 Audio output itself cannot be heard headless; the radio and volume checks
 assert the player state, the file responses, the sequencer bus and the saved
@@ -148,7 +215,7 @@ settings.
 The last run printed:
 
 ```text
-check PASS: game 97/993 entries, 33.86 MiB/48.00 MiB; screenshots 4/4, largest 185.6 KiB/256.0 KiB; dossier 1.01 MiB/1.50 MiB, text 159.9 KiB/160.0 KiB
+check PASS: game 102/993 entries, 33.94 MiB/48.00 MiB; screenshots 4/4, largest 182.9 KiB/256.0 KiB; dossier 1.02 MiB/1.50 MiB, text 160.0 KiB/160.0 KiB
 ```
 
 The caps are 993 game entries, 48 MiB of game files, 3–4 screenshots at
@@ -170,24 +237,38 @@ ffprobe -v error -select_streams v:0 \
 
 The current files:
 
-- `screenshots/1-cover.jpg` — 1280×720, 185.6 KiB
+- `screenshots/1-cover.jpg` — 1280×720, 182.9 KiB
 - `screenshots/2-street.jpg` — 1280×720, 175.5 KiB
-- `screenshots/3-mission.jpg` — 1280×720, 145.4 KiB
+- `screenshots/3-mission.jpg` — 1280×720, 153.0 KiB
 - `screenshots/4-title.jpg` — 1280×720, 145.4 KiB
-- `docs/media/overview.gif` — 640×360, 36 frames, 3.25 s, 2.88 MiB
-- `docs/media/combat.jpg` — 1280×720, 169.2 KiB
+- `docs/media/overview.gif` — 800×450, 36 frames, 3.26 s, 4.06 MiB
+- `docs/media/combat.jpg` — 1280×720, 161.4 KiB
 - `docs/media/heist.jpg` — 1280×720, 143.9 KiB
-- `docs/media/station.jpg` — 1280×720, 139.6 KiB
+- `docs/media/station.jpg` — 1280×720, 139.1 KiB
 
-All four screenshots are under the 256 KiB cap; the GIF is under 4.5 MiB.
-The title screenshot shows the Audio row. Inspect each screenshot at full
-resolution and at 300 px; check for clipped text, overlaps and legibility.
+All four screenshots are under the 256 KiB cap; the GIF is 4.06 MiB, under
+4.5 MiB. The mall interior screenshot shows the escalator, the upper floor
+and the SKY CAFE/PAPER TIDE frontage; the title screenshot shows the Audio
+row. Inspect each screenshot at full resolution and at 300 px; check for
+clipped text, overlaps and legibility.
 
-The capture reported the same draw calls on two consecutive runs: **400** at
-the chase, **395** at the daylight roadblock, **215** in the mall interior,
-**350** on the title, **406** in the heist still and **251** at the Solano Fuel
-station. The station's number is the real `?shot=station` page, not a target
-set in advance.
+`node tools/capture.mjs --perf` reported on the last run:
+
+| Shot | Draw calls | Ceiling | Median frame |
+| --- | --- | --- | --- |
+| chase (1-cover.jpg) | 404 | 430 | 10.30 ms |
+| blockade, 10:30 (2-street.jpg) | 407 | 430 | 10.30 ms |
+| mall interior, 18:00 (3-mission.jpg) | 225 | 260 | 12.60 ms |
+| title (4-title.jpg) | 352 | 380 | 11.40 ms |
+| heist (docs/media/heist.jpg) | 408 | — | 7.60 ms |
+| station (docs/media/station.jpg) | 244 | 290 | 6.70 ms |
+
+The same probe on the pre-wave `main` build measured 400 / 402 / 210 / 350 /
+251 draw calls and an 8.0–8.2 ms chase median, so the chase median is inside
+the 1.3× budget and every shot is under its draw-call ceiling. The station's
+number is the real `?shot=station` page, not a target set in advance. The
+numbers come from the build machine's headless Chrome and vary by a few tenths
+of a millisecond between runs.
 
 ## What is not verified
 

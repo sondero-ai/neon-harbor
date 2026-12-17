@@ -36,15 +36,36 @@ generous enough to include the pier; the city limits are
 ## Solano Mall and the lot
 
 Block `(54, 0)` is the mall district. The building is **32 × 16 m** at
-`x 38–70, z 0–16`, with 0.5 m walls, a 3.2 m main door on the Vega Strip side
-and a matching lot door on the parking side. Both doors are open pedestrian
-gaps; every vehicle is refused the whole footprint by `world.vehicleBlocked`,
-so cruisers and civilian cars stay outside while officers and shoppers walk
-in. Inside are a 6.2 m ceiling with a skylight strip, six shop bays (jewelry,
+`x 38–70, z 0–16` in a **two-storey 8.3 m shell**, with 0.5 m walls, a 3.2 m
+main door on the Vega Strip side and a matching lot door on the parking side.
+Both doors are open pedestrian gaps; every vehicle is refused the whole
+footprint by `world.vehicleBlocked`, so cruisers and civilian cars stay
+outside while officers and shoppers walk in. Inside, the ground floor keeps
+the 4.2 m clearance under the upper slab, six shop bays (jewelry,
 electronics, clothing, pharmacy, cafe, arcade), a vendor counter and six
 food-court tables with **24 chairs**, all of them seats in the shared
 registry. Three point lights and emissive troughs light the hall, and the
 automatic glass doors part when the player is within 3 m.
+
+The **upper floor** sits at `y = 4.5` (slab top, 0.28 m thick) as a ring
+around an open atrium void at `x 46–60, z 4–11.5`, with glass railings and
+neon handrails. Two escalator runs stand in the atrium: **up** at `x = 53.1`
+and **down** at `x = 55.5`, from the ground landing at `z = 4.4` to the upper
+landing at `z = 11.4` (4.34 m rise over 7 m). The 60 step boxes are two
+instanced step bands scrolled by simulation time; the balustrades, landing
+plates and handrails are merged static geometry. Upstairs are two shopfronts
+on the north band (**HALO SPORTS** and **PAPER TIDE**), the **SKY CAFE**
+corner on the south band, planters and six rail-side benches with **twelve
+seats** (`kind: 'mall'`, `level: 1`, `playerSeat: false`, `y = 4.5`).
+
+The player can never go upstairs. A waist-high **STAFF ONLY** gate stands at
+each lower landing; its 2.2 m collider is `playerOnly` (it blocks the player
+and vehicles, and `world.resolveCircle` skips it so scripted shoppers can
+walk to the escalator foot, while `world.collides` still reports it). The
+slab and railings live in `world.sightColliders` only: `raycast` and
+`clipCamera` treat them as solid, so a shot from the hall floor stops at the
+slab and the camera never clips through it, while `collides` and every
+ground actor pass underneath.
 
 The **26-stall parking lot** fills the back half of the block
 (`z -16–0`), thirteen stalls in each of two rows around a 6 m aisle. Most
@@ -65,9 +86,13 @@ at any free chair, bench or lounger. Crowd shoppers reserve mall chairs for
 
 The mall is lit, busy and enterable at every hour. At night four shoppers and
 one seated shopper remain; dusk brings thirty shoppers and seven occupied
-chairs. The jewelry register on the west counter starts the one robbery each
-city reset: three wanted stars, two hostile guards, a panicking crowd and a
-$650–950 cash drop.
+chairs. About 40% of shopper routes ride up: the shopper walks the ring
+corridor to the up escalator, rides to `y = 4.5`, walks the upper band, takes
+the down run and leaves at ground level. A panic or death mid-ride clears the
+ride, snaps the shopper to the nearer landing's floor and trims the route to
+that floor, so a body never floats mid-shaft. The jewelry register on the
+west counter starts the one robbery each city reset: three wanted stars, two
+hostile guards, a panicking crowd and a $650–950 cash drop.
 
 ## Solano Fuel
 
@@ -78,19 +103,33 @@ nozzles. The kiosk is **10 × 8 m** at `x = -120` with an east door, a north
 service-bay roll-up door, a lit sign and a price board (`FUEL 1.89 · DIESEL
 2.05 · AIR FREE`). An air/water stand sits at `(-116, 13)`. A **service lane**
 runs at `x = -92` from the entry curb cut at `z -20..-16` to the exit at
-`z +16..+20`, with painted entry/exit chevrons on the road at
-`(-84.2, -18)` and `(-84.2, +18)`.
+`z +16..+20`, edged by cream lines at `x = -94.1` and `-89.9` with a dashed
+centre line, three forward arrows on each run, and **ENTER** and **EXIT**
+paint decals at `(-86.0, -18)` and `(-86.0, 18)`.
 
-The canopy, kiosk, pump islands, columns and air stand are solid normal
-colliders. The two pad poses and both curb cuts are clear at a car's width,
-and the forecourt stays drivable; the two east canopy columns stand just
-inside the painted lane, so the NPC approaches thread east of them. The
-station's two pads are real slots. About **22%** of ambient cars spawn with a
-low tank; a flagged northbound car on the adjacent lane pulls into a free
-pad, waits **4–6 s**, fills, then loops around the kiosk and rejoins the lane
-at `(-84.2, 18)`. Both pumps can be busy at once, and a third flagged car
-keeps rolling instead of queueing in the road. The station is also its own
-`?shot=station` scene with a car on pad 0 and one on the approach.
+The two pads sit **centred beside the islands** at `(-100, -10)` and
+`(-100, +10)`, yaw `-π/2`, with the nozzles at the island centres
+`(-100, ∓8)` — 2.0 m from pad centre to nozzle, inside the 3.5 m SERVICE
+reach. The canopy, kiosk, pump islands, columns and air stand are solid
+normal colliders. The pads and both curb cuts are clear at a car's width, and
+the forecourt stays drivable; the two east canopy columns stand just inside
+the painted lane, so the NPC approaches thread east of them.
+
+The station's two pads are real slots. About **22%** of ambient cars spawn
+with a low tank; a flagged northbound car in the **outer lane** (`x = -86.0`)
+of the x=-81 road pulls in, docks through a short proportional controller
+until it settles within **6 cm and 0.02 rad** on the pad line (a natural
+settle — the exact-pose fallback counter stays zero), waits **4–6 s** while
+the body is held square on the mark, fills, then loops around the kiosk
+following the paint and merges back into the outer lane at `(-86.0, 18)`.
+Only the sedan, taxi, sports and muscle divert; the van and pickup drive
+past. Both pumps can be busy at once, a pad occupied by a parked player car
+is skipped and never snapped onto, and a third flagged car keeps rolling
+instead of queueing in the road. A jammed station car reverses and retries;
+only after **20 s** of failure, and only when `traffic.canRecycle` says it is
+outside the camera frustum and well away, may it be recycled — a visible jam
+never pops. The station is also its own `?shot=station` scene with a car on
+pad 0 and one on the approach.
 
 ## The living clock
 
@@ -142,9 +181,10 @@ smooth slope.
 Ambient traffic stays on the road grid. A car whose ai axis is `x` drives
 along a z road line and a car whose axis is `z` drives along an x road line;
 the old mapping spawned z-axis cars at `x = -189` and `x = -243` on the
-beach, where they queued at phantom signals. `traffic.updateCars` now removes
-any off-grid stray on its next tick, which also clears a car knocked onto the
-sand.
+beach, where they queued at phantom signals. An off-grid stray is recycled
+when it is out of view, otherwise put back on the nearest clear lane with
+`rehomeOrRecycle` — it never stays on the sand and never vanishes in front of
+the player.
 
 ## Traffic and the crowd
 
@@ -156,12 +196,48 @@ with up to **168 pedestrians**:
 - up to **30 mall shoppers** at dusk, four at night, with seven chairs taken;
 - **two valets** at the mall lot podium and crosswalk pedestrians.
 
-Cars brake for the stop line, keep a following gap to anything in their lane,
-wait for pedestrians in the crosswalk, and recycle in and out of view around
-the player. About 22% of ambient cars carry a low tank and divert into Solano
-Fuel when a pump is free; the rest never stop. The whole crowd is drawn
-through nine instanced meshes (the eight body parts plus a shopping bag), so
-the street stays fluid with a full crowd on screen.
+**Sidewalk life.** `social-spots.js` anchors eight street benches (two seats
+each, `kind: 'street'`, built in `world/props.js` with a collider and a bin
+beside every second bench) and twelve spots: five chat groups of two or three,
+three smoking corners and four bench groups. `social-life.js` fills the spots
+on reset, refills spots 30–140 m from the player every 0.5 s while the
+sidewalk count is under 64, and despawns social walkers farther than 190 m.
+Chat partners face the group centre; smokers face outward and puff a small
+seeded smoke cloud through `effects.smokePuff(..., { rng })` every 2–4 s; bench
+sitters take one of the two seats and stand again after 20–60 in-game
+minutes. Social pedestrians are ordinary crowd members (mode `social`), so
+they remain shootable, lootable and panic-capable, and panic frees their
+seat. The crowd is drawn through **ten** instanced meshes (eight body parts,
+a shopping bag and a cigarette shown only while a smoker's hand is up).
+
+**Pedestrian recovery.** A walker whose step is wedged — a deflected step or
+an unreachable target — accumulates `blockedTime`; after **1.2 s** `recoverPed`
+re-aims it (the next clear corner on its block, a fresh beach target, the next
+mall waypoint, or the spot anchor), so no pedestrian stays frozen against a
+wall or a planter. Paused, seated, social, mall and guard pedestrians and
+armed hostiles are exempt.
+
+**Smart traffic.** Every road carries **two lanes per direction**, left-hand
+traffic, at offsets **1.8 m** (inner) and **5.0 m** (outer) from the
+centreline (`traffic-lanes.js`). A car follows its lane line, brakes for the
+stop line on amber and red, keeps a lane-relative gap to the vehicle ahead,
+yields to the player on foot and to any crosser in its forward cone, and
+rolls its route at each intersection (`traffic-routing.js`): **60%** straight,
+**25%** near-side (left) turn, **15%** far-side (right) turn, with a forced
+turn at the last cross road and never a target lane off the map. Turns follow
+a cubic Bezier polyline by pure pursuit; a far turn waits at the stop line —
+even on green — while an oncoming vehicle is inside or within 25 m of the
+intersection. A car blocked by a stopped leader for **2 s** changes to the
+adjacent lane (drifting at most 1.2 m/s, cancelled if the target lane fills),
+and a car blocked for **6 s** — or stationary with no reason for 8 s — backs
+up for 1.6 s and retries, up to three times, before waiting. Ambient cars
+spawn only 60–170 m from the player and outside the camera frustum (+12 m
+margin), and are recycled only past 260 m, or past 110 m and outside the
+frustum (+10 m margin); nothing pops in view. The opening and story cars stay
+where they are, as stopped obstacles the traffic overtakes. About 22% of
+ambient cars carry a low tank and divert into Solano Fuel from the outer lane
+when a pump is free; the rest never stop at the kerb — there is no roadside
+parking.
 
 Every one of the **100 intersections** has a visible signal
 (`traffic-signals.js`): a pole and two heads, one colour-and-axis instanced
@@ -175,21 +251,28 @@ Pedestrians never walk through a building. `world.resolveCircle()` pushes the
 walker out of the nearest collider and `walkToward()` tries the full step,
 then x-only, then z-only, then stops and lets the block loop pick another
 corner. Foot officers and mission enemies use the same resolve, so a chase
-around a corner slides along the wall instead of clipping through it.
+around a corner slides along the wall instead of clipping through it. The
+1.2 s recovery above closes the last gap: a walker wedged against a building
+or prop re-targets instead of standing there, and a 60 s sweep leaves no live
+walker inside a collider.
 
 ## Performance
 
-A typical 1280×720 frame in this build uses about **400 draw calls** at the
-chase, **395** at the daylight roadblock, **215** in the mall interior, **350**
-on the title, **406** in the Pier 9 heist still and **251** at the Solano Fuel
-station; headless Chrome on the build machine averaged 5.6–7.5 ms per frame
-across the shots. The pre-living-city base measured 433 draw calls and 6.7 ms
-on the same harness. Static glows share one instanced billboard field
-(`glow-field.js`), each car's four wheels are one instanced mesh, the static
-parking bodies are six instanced meshes plus one shared wheel mesh, and the
-Air 1 airframe is merged per material, so the larger city, mall, station and
-crowd cost less per frame than the old six-by-six build. The four screenshots
-currently report 215–400 draw calls each.
+A typical 1280×720 frame in this build uses **404 draw calls** at the chase,
+**407** at the daylight roadblock, **225** in the mall interior, **352** on
+the title, **408** in the Pier 9 heist still and **244** at the Solano Fuel
+station, all inside the wave ceilings (430 chase/blockade, 260 mall, 380
+title, 290 station). On the same headless-Chrome harness the measured median
+frame time was 10.30 ms at the chase, 10.30 ms at the roadblock, 12.60 ms in
+the mall interior, 11.40 ms on the title, 7.60 ms in the heist and 6.70 ms at
+the station (`node tools/capture.mjs --perf`); the pre-wave `main` baseline
+on the same machine measured 400/402/210/350/251 draws and an 8.0–8.2 ms
+chase median, so the chase median stays inside the 1.3× budget. Static glows
+share one instanced billboard field (`glow-field.js`), each car's four wheels
+are one instanced mesh, the static parking bodies are six instanced meshes
+plus one shared wheel mesh, the upper mall adds merged shell/shop/furniture
+meshes and one instanced escalator step band, and the Air 1 airframe is merged
+per material. The four screenshots currently report 225–407 draw calls each.
 
 ## Where this lives
 
@@ -199,20 +282,24 @@ currently report 215–400 draw calls each.
   builders in `game/src/world/` (`query`, `sky`, `ground`, `city`,
   `landmarks`, `pier`, `props`, `shared`).
 - `game/src/world-kit.js` — the shared geometry/material helpers.
-- `game/src/mall.js` — the mall shell, shops, food court, doors, register and
-  the 24 seats.
+- `game/src/mall.js`, `game/src/mall-upper.js` — the two-storey mall shell,
+shops, food court, doors, register and 24 ground seats; the upper slab, atrium
+railings, two escalators, staff gates, upper shops, cafe and 12 upper seats.
 - `game/src/parking.js` — the 26 stalls, instanced static cars, occupancy,
   theft and the player valet.
 - `game/src/gas-station.js` — the Solano Fuel canopy, islands, kiosk, lanes,
   colliders, pump slots and the NPC pump flow.
 - `game/src/fuel.js` — the tank constants, drain, percent and service quote.
 - `game/src/mall-life.js`, `game/src/robbery.js` — the shopper schedule and
-  the jewelry robbery.
+  escalator rides, and the jewelry robbery.
+- `game/src/social-spots.js`, `game/src/social-life.js` — the bench and
+  social-spot anchors and the chat/smoke/bench lifecycle.
 - `game/src/interactions.js` — the contextual **E** layer.
 - `game/src/environment.js` — the clock, palettes, boundary blend and
   `?time=` parsing.
-- `game/src/traffic.js` plus `traffic-cars.js`, `traffic-peds.js` and
-  `traffic-crowd.js`, and `traffic-signals.js` — cars, crowd, signals and
-  collision-aware walking.
+- `game/src/traffic.js` plus `traffic-cars.js`, `traffic-lanes.js`,
+  `traffic-routing.js`, `traffic-peds.js`, `traffic-crowd.js` and
+  `traffic-signals.js` — lane geometry, turn routing, the car state machine,
+  the crowd, signals and collision-aware walking.
 - `game/src/glow-field.js`, `geo.js` — instanced glow billboards and the
   shared mesh/facade/sign factories.

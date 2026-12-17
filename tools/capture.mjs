@@ -309,6 +309,12 @@ async function main() {
       writeFileSync(join(entry.dir ? join(here, entry.dir) : shotRoot, entry.file), chosen.buffer);
       const draws = await evaluate('window.__neon.draws');
       console.log(`${entry.file}  ${chosen.dims.width}x${chosen.dims.height}  q${chosen.quality}  ${(chosen.buffer.length / 1024).toFixed(1)} KiB  ${draws} draws`);
+      if (process.argv.includes('--perf')) {
+        const perf = await evaluate('window.__neon.measureFrames(60)');
+        const samples = [...perf.samples].sort((a, b) => a - b);
+        const median = samples[Math.floor(samples.length / 2)];
+        console.log(`  median ${median.toFixed(2)} ms over ${perf.frames} frames`);
+      }
     }
 
     if (errors.length) {

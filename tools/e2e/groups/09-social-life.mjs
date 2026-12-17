@@ -89,6 +89,10 @@ export const groups = [
       social.settle();
       const active = traffic.peds.filter((ped) => ped.active && ped.mode === 'social');
       check('test 32: at least twelve social pedestrians spawn', active.length >= 12, `active=${active.length}`);
+      check('test 32: the QA state reports the social crowd',
+        neon.state?.social?.pedestrians >= 12 && neon.state.social.spots >= 12
+          && neon.state.social.seated >= 1 && neon.state.social.occupiedSpots >= 1,
+        JSON.stringify(neon.state?.social ?? null));
       check('test 32: the crowd has a cigarette part', Boolean(traffic.crowd.meshes.cig)
         && traffic.crowd.meshes.cig.instanceMatrix.count === 168, 'cig mesh missing');
       check('test 32: at least one street bench is occupied',

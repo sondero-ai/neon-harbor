@@ -69,23 +69,29 @@ driving detail is in [driving](docs/guide/driving.md).
   failure and retry, plus free-roam stashes, chop-shop deliveries, the Heat
   Run and a safehouse. [Story and free roam →](docs/guide/story.md)
 - **A living city** — 81 seeded blocks, Old Town's market square and the
-  Foundry's rail yards, 100 signalised intersections, a 168-pedestrian crowd,
-  18 traffic cars and a 9.6-minute day across dawn, day, dusk and night.
-  [City and clock →](docs/guide/city.md)
-- **The Solano Mall district** — an enterable 32 × 16 m mall with six shops,
-  a six-table food court, 24 sittable chairs, a jewelry register to rob, and a
-  26-stall parking lot with clock-driven occupancy, parked-car theft, valets
+  Foundry's rail yards, 100 signalised intersections, a 168-pedestrian crowd
+  with sidewalk chat groups, benches and smokers, two-lane traffic that turns,
+  overtakes and recovers, and a 9.6-minute day across dawn, day, dusk and
+  night. [City and clock →](docs/guide/city.md)
+- **The Solano Mall district** — an enterable 32 × 16 m, two-storey mall with
+  six ground shops, a six-table food court, 24 sittable chairs and a jewelry
+  register to rob, plus a real upper floor with two animated escalators, two
+  upper shops, a cafe corner and twelve upper seats only NPCs can reach. The
+  26-stall parking lot has clock-driven occupancy, parked-car theft, valets
   and a two-guard security response. [Mall and lot →](docs/guide/city.md#solano-mall-and-the-lot)
 - **Solano Fuel** — a four-nozzle forecourt on block (-108, 0) with a lit
-  canopy, kiosk, air/water stand and a parallel service lane. Every car has a
+  canopy, kiosk, air/water stand, a parallel service lane with painted
+  ENTER/EXIT lanes and two pads centred beside the islands. Every car has a
   fuel tank and a HUD gauge that drains as it drives; an empty tank cannot
   accelerate. Stop on a pad and **E · SERVICE** refuels and repairs for cash —
   $8 per 10% of the missing tank plus $150 scaled by body damage — and about
-  22% of ambient cars pull in when their tank is low.
-  [Fuel and service →](docs/guide/driving.md#fuel-and-service)
+  22% of ambient cars pull in when their tank is low, dock squarely and never
+  jam a pump. [Fuel and service →](docs/guide/driving.md#fuel-and-service)
 - **Seven cars and carjacking** — arcade handling, drifting, skid marks, fuel
-  tanks and a HUD gauge, lane-following traffic, a driver who bails out at the
-  door when you steal a civilian car, and the mall lot's valet service.
+  tanks and a HUD gauge, two-lane traffic that turns at intersections, changes
+  lanes around a stopped car, yields in the crosswalk and never pops inside
+  the camera, a driver who bails out at the door when you steal a civilian
+  car, and the mall lot's valet service.
   [Driving and traffic →](docs/guide/driving.md)
 - **Combat with consequence** — pistol, SMG and the always-carried street
   knife with its arm stab, vehicle hits and knockdowns, five-star police,
@@ -99,7 +105,7 @@ driving detail is in [driving](docs/guide/driving.md).
   WebAudio engine, sirens and guns, plus the Audio row in the title and pause
   menus. [HUD, audio and settings →](docs/guide/hud-audio.md)
 - **Dependency-free builds and tests** — four screenshots, an overview GIF, a
-  bounty dossier and 379 end-to-end checks.
+  bounty dossier, 27 unit tests and 501 end-to-end checks.
   [Building](docs/guide/building.md) · [Testing](docs/guide/testing.md)
 
 ## Screenshots
@@ -112,7 +118,7 @@ by name is the cover; nothing is composited and no filters are applied.
 | | |
 | --- | --- |
 | [![Night chase on Vega Strip](screenshots/1-cover.jpg)](screenshots/1-cover.jpg)<br>**1-cover.jpg · Night chase** — Air 1, two cruisers and the full HUD | [![Daylight HPD roadblock](screenshots/2-street.jpg)](screenshots/2-street.jpg)<br>**2-street.jpg · Daylight roadblock** — the living clock at 10:30 |
-| [![Solano Mall interior at dusk](screenshots/3-mission.jpg)](screenshots/3-mission.jpg)<br>**3-mission.jpg · Solano Mall** — the food court, seated shoppers and the 18:00 clock | [![Title screen over the night skyline](screenshots/4-title.jpg)](screenshots/4-title.jpg)<br>**4-title.jpg · Title** — the night skyline and the Audio row |
+| [![Solano Mall interior at dusk](screenshots/3-mission.jpg)](screenshots/3-mission.jpg)<br>**3-mission.jpg · Solano Mall** — the escalator, upper floor and food court at 18:00 | [![Title screen over the night skyline](screenshots/4-title.jpg)](screenshots/4-title.jpg)<br>**4-title.jpg · Title** — the night skyline and the Audio row |
 
 The combat still shows a staged pedestrian death and its loot drop:
 [`docs/media/combat.jpg`](docs/media/combat.jpg). The Pier 9 heist moved off
@@ -132,7 +138,7 @@ tools are described in [building](docs/guide/building.md).
 | [The radio](docs/guide/radio.md) | stations, tracks, controls, wheel, fallbacks, persistence |
 | [HUD, audio and settings](docs/guide/hud-audio.md) | every HUD card, audio layers, volume/mute, quality |
 | [Serving, capture and the entry build](docs/guide/building.md) | serve, screenshots, GIF, `main.ts`, caps |
-| [Testing and verification](docs/guide/testing.md) | fuel, loot, radio, 379 E2E checks, media checks |
+| [Testing and verification](docs/guide/testing.md) | fuel, loot, radio, lanes, routing, 501 E2E checks, media checks |
 | [Source map](docs/guide/source-map.md) | every game, tool, test and docs path |
 | [Music credits](MUSIC.md) | all eighteen tracks, artists, durations, licence note |
 
@@ -147,13 +153,15 @@ and lyrics are in [docs/audio/suno-radio-prompts.md](docs/audio/suno-radio-promp
 node --test test/fuel.test.mjs      # 3 tests
 node --test test/loot.test.mjs      # 4 tests
 node --test test/radio.test.mjs     # 5 tests
-node tools/test-npc-loot.mjs        # 379 end-to-end checks
+node --test test/lanes.test.mjs     # 7 tests
+node --test test/routing.test.mjs   # 8 tests
+node tools/test-npc-loot.mjs        # 501 end-to-end checks
 MAKEFUN_OUTPUT_DIR=out node main.ts --check
 ```
 
-The last run passed all five checks: 3/3 fuel tests, 4/4 loot tests, 5/5 radio
-tests, 379/379 E2E checks and `check PASS` for the entry caps. The exact
-commands, the twenty-eight E2E groups and the media dimensions are in
+The last run passed all checks: 27/27 unit tests (3 fuel, 4 loot, 5 radio, 7
+lanes, 8 routing), 501/501 E2E checks and `check PASS` for the entry caps.
+The exact commands, the thirty-nine E2E groups and the media dimensions are in
 [testing](docs/guide/testing.md). Build and capture instructions are in
 [building](docs/guide/building.md).
 
