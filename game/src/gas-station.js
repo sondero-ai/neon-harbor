@@ -14,6 +14,7 @@ import { WORLD } from './config.js';
 import { quoteService } from './fuel.js';
 import { makePaintDecal, makeSignTexture, mergeGeometries } from './geo.js';
 import { addBox, addCylinder, basicMaterial, material } from './world-kit.js';
+import { LANE_OUTER } from './traffic-lanes.js';
 
 const clamp = THREE.MathUtils.clamp;
 
@@ -511,7 +512,6 @@ export class GasStation {
         { x: -108, z: 12 },
         { x: -96, z: 16.5 },
         { x: -86.0, z: 18 },
-        { x: -84.2, z: 18 },
       ];
     }
     return [
@@ -521,7 +521,6 @@ export class GasStation {
       { x: -106, z: 16.5 },
       { x: -96, z: 16.5 },
       { x: -86.0, z: 18 },
-      { x: -84.2, z: 18 },
     ];
   }
 
@@ -533,6 +532,7 @@ export class GasStation {
   canDivertAhead(car, ai, cross) {
     if (!car || !ai) return false;
     if (ai.axis !== 'z' || ai.line !== -81 || ai.direction !== 1) return false;
+    if (ai.offset !== LANE_OUTER) return false;
     if (!DIVERTIBLE_TYPES.has(car.type)) return false;
     if (car.fuel >= 0.35) return false;
     if (cross !== -27) return false;
@@ -549,6 +549,7 @@ export class GasStation {
     if (!car || !ai) return false;
     if (ai.stationCooldown > 0) ai.stationCooldown = Math.max(0, ai.stationCooldown - dt);
     if (ai.mode !== 'drive' || ai.axis !== 'z' || ai.line !== -81 || ai.direction !== 1) return false;
+    if (ai.offset !== LANE_OUTER) return false;
     if (!DIVERTIBLE_TYPES.has(car.type)) return false;
     if (car.fuel >= 0.35) return false;
     if (car.position.z <= -26 || car.position.z >= -14) return false;
@@ -655,12 +656,22 @@ export class GasStation {
       return;
     }
     if (ai.mode === 'pullout' && isLast && distance < 0.15) {
-      // The car drives the interim final mark; only the final centimetres and
-      // the lane heading are snapped. Task 11 replaces this pose with the
-      // outer lane (-86.0) and updates test 27.
-      car.setPose(-84.2, 18, 0);
+      // Join the outer northbound lane at the exit cut: the lane fields take
+      // over from the station state machine from here on.
+      car.setPose(-86.0, 18, 0);
+      ai.axis = 'z';
+      ai.line = -81;
+      ai.direction = 1;
+      ai.offset = LANE_OUTER;
       ai.mode = 'drive';
       ai.stuckTime = 0;
+      ai.blockedTime = 0;
+      ai.leaderStoppedTime = 0;
+      ai.laneChange = null;
+      ai.turn = null;
+      ai.recover = null;
+      ai.maneuver = null;
+      ai.maneuverFor = null;
       this.releaseCar(car);
       delete ai.station;
       return;

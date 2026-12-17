@@ -625,11 +625,13 @@ function updateDrive(traffic, car, ai, dt, elapsed, player, view) {
   if (heldBySignal) desired = Math.min(desired, Math.max(0, (stopDistance - 0.7) * 0.55));
 
   // Roll the maneuver once per approach; a station-bound car keeps straight.
+  // A car that starts past the stop line (a forecourt merge, a spawn inside
+  // the block end) drives through and rolls for the next cross road instead.
   let maneuver = null;
   if (cross !== null) {
     const choiceOffset = ai.laneChange ? ai.laneChange.to : ai.offset;
     const key = `${cross}:${choiceOffset}`;
-    if (stopDistance < 26 && ai.maneuverFor !== key) {
+    if (stopDistance < 26 && stopDistance > 0.5 && ai.maneuverFor !== key) {
       const lane = { axis, line: ai.line, direction, offset: choiceOffset };
       const keepStraight = traffic.gasStation?.canDivertAhead?.(car, ai, cross) === true;
       ai.maneuver = keepStraight

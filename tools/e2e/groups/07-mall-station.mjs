@@ -295,10 +295,11 @@ export const groups = [
         previous = { x: flagged.position.x, z: flagged.position.z };
       }
       check('test 27: the pull-out merge is driven, not snapped',
-        Boolean(mergeFrom) && Math.hypot(mergeFrom.x + 84.2, mergeFrom.z - 18) < 0.6 && mergeStep < 0.6,
+        Boolean(mergeFrom) && Math.hypot(mergeFrom.x + 86.0, mergeFrom.z - 18) < 0.6 && mergeStep < 0.6,
         JSON.stringify({ from: mergeFrom, maxStep: mergeStep, mode: flagged.ai.mode, x: flagged.position.x, z: flagged.position.z }));
       check('test 27: the pump fills the NPC tank and the car rejoins the lane',
-        flagged.fuel > 0.98 && flagged.ai.mode === 'drive' && Math.abs(flagged.position.x + 84.2) < 1.5,
+        flagged.fuel > 0.98 && flagged.ai.mode === 'drive' && Math.abs(flagged.position.x + 86.0) < 1.5
+          && flagged.ai.offset === 5,
         JSON.stringify({ fuel: flagged.fuel, mode: flagged.ai.mode, x: flagged.position.x, z: flagged.position.z }));
 
       // An unflagged car never stops.
@@ -317,7 +318,7 @@ export const groups = [
       }
       check('test 27: both pumps can be busy at once', station.slots.every((slot) => slot.car),
         JSON.stringify(station.slots.map((slot) => Boolean(slot.car))));
-      const queued = traffic.spawnLaneCar('pickup', 'z', 1, -81, -30, 11, { fuel: 0.2 });
+      const queued = traffic.spawnLaneCar('sedan', 'z', 1, -81, -30, 11, { fuel: 0.2 });
       let queuedPassed = false;
       for (let i = 0; i < 120 && !queuedPassed; i += 1) {
         neon.advance(0.1);
