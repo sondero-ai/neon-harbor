@@ -1,13 +1,17 @@
 # City life and smart traffic
 
-Status: implemented — 2026-12-17. Base `main` at `bc66fb4` (post-refactor).
-Branch `city-life-smart-traffic`; rollback tag `pre-city-life-smart-traffic`.
-Merge to `main` and the `gh-pages` deploy await operator confirmation.
+Status: implemented, merged and deployed — 2026-12-17. Base `main` at
+`bc66fb4` (post-refactor); rollback tag `pre-city-life-smart-traffic`.
+Merged to `main` as `7513e40` and published to `gh-pages` as `79814cb`;
+live at https://sondero-ai.github.io/neon-harbor/.
 
 Implementation evidence (2026-12-17, same machine and headless harness):
 27/27 unit tests (3 fuel, 4 loot, 5 radio, 7 lanes, 8 routing); E2E
-501 ok, 0 not ok, `PASS: all checks passed`; `MAKEFUN_OUTPUT_DIR=out node
-main.ts --check` PASS. Draw calls / median 60-frame time: chase 404 /
+517 ok, 0 not ok, `PASS: all checks passed` on the merged main tree (501 at
+Task 12 plus 16 checks from the final review fix pass); `MAKEFUN_OUTPUT_DIR=out node
+main.ts --check` PASS. Live checks: the published URL serves the new modules,
+and the live `?shot=mall-interior` and `?shot=station` render with a clean
+console. Draw calls / median 60-frame time: chase 404 /
 10.30 ms (ceiling 430; main baseline 400 / 8.0–8.2 ms, within 1.3×),
 blockade 407 / 10.30 ms (ceiling 430), mall interior 225 / 12.60 ms
 (ceiling 260), title 352 / 11.40 ms (ceiling 380), heist 408 / 7.60 ms,

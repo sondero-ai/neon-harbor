@@ -10,16 +10,27 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-27-city-life-smart-traffic-design.md`
 
-**Status:** implemented on branch `city-life-smart-traffic` — 2026-12-17
-(commits `9338246`..`8b9ba49`, docs on top). Tasks 1–12 are complete; Task 12 step 10 (merge
-and deploy) awaits operator confirmation.
+**Status:** implemented, merged and deployed — 2026-12-17. Branch
+`city-life-smart-traffic` (commits `9338246`..`7513e40`, including the final
+review fix pass) fast-forwarded into `main` and pushed; published to
+`gh-pages` (`79814cb`); live at https://sondero-ai.github.io/neon-harbor/.
+Tasks 1–12 are complete.
 
 **Evidence (2026-12-17):** 27/27 unit tests (3 fuel, 4 loot, 5 radio, 7 lanes,
-8 routing); E2E 501 ok, 0 not ok, `PASS: all checks passed`; `check PASS`.
-Draw calls / median frame: chase 404 / 10.30 ms (ceiling 430, main 400 /
-8.0–8.2 ms), blockade 407 / 10.30 ms, mall interior 225 / 12.60 ms (ceiling
-260), title 352 / 11.40 ms (ceiling 380), station 244 / 6.70 ms (ceiling 290).
-Screenshots 1280×720 <= 182.9 KiB; GIF 800×450, 36 frames, 4.06 MiB.
+8 routing); E2E 517 ok, 0 not ok, `PASS: all checks passed` on the merged main
+tree (501 at Task 12 plus 16 checks from the final review fix pass);
+`check PASS`. Draw calls / median frame: chase 404 / 10.30 ms (ceiling 430,
+main 400 / 8.0–8.2 ms), blockade 407 / 10.30 ms, mall interior 225 / 12.60 ms
+(ceiling 260), title 352 / 11.40 ms (ceiling 380), station 244 / 6.70 ms
+(ceiling 290). Screenshots 1280×720 <= 182.9 KiB; GIF 800×450, 36 frames,
+4.06 MiB.
+
+**Deploy evidence (2026-12-17):** `main` pushed at `7513e40`; `gh-pages`
+published at `79814cb` (mirror of `game/` plus `.nojekyll`); the live URL
+serves the new build (`/src/traffic-routing.js` 200, `/src/social-life.js`
+carries `walkLineClear`); the live `?shot=mall-interior` (224 draws, escalator
+and upper floor visible) and `?shot=station` (244 draws) rendered in headless
+Chrome with a clean console.
 
 ---
 
@@ -1949,7 +1960,7 @@ git add README.md docs/guide/city.md docs/guide/driving.md docs/guide/testing.md
 git commit -m "docs: document the two-storey mall, social life and smart traffic"
 ```
 
-- [ ] **Step 10: Merge and verify the live page**
+- [x] **Step 10: Merge and verify the live page**
 
 ```bash
 git switch main
