@@ -26,6 +26,7 @@ import { groups as g08 } from './e2e/groups/08-street-station.mjs';
 import { groups as g09 } from './e2e/groups/09-social-life.mjs';
 import { groups as g10 } from './e2e/groups/10-mall-upper.mjs';
 import { groups as g11 } from './e2e/groups/11-smart-traffic.mjs';
+import { groups as g12 } from './e2e/groups/12-character-anatomy.mjs';
 
 const here = fileURLToPath(new URL('..', import.meta.url));
 const gameRoot = resolve(join(here, 'game'));
@@ -146,7 +147,7 @@ async function waitForChrome(cdpPort, child) {
 // Each test loads a frozen shot, waits for its staged frame, then evaluates
 // `body` in the page. `body` must return an array of { name, ok, detail }.
 // The entries live in tools/e2e/groups/ and are imported above.
-const ALL_TESTS = [...g01, ...g02, ...g03, ...g04, ...g05, ...g06, ...g07, ...g08, ...g09, ...g10, ...g11];
+const ALL_TESTS = [...g01, ...g02, ...g03, ...g04, ...g05, ...g06, ...g07, ...g08, ...g09, ...g10, ...g11, ...g12];
 const onlyIndex = process.argv.indexOf('--only');
 const only = onlyIndex === -1 ? null : process.argv[onlyIndex + 1];
 const TESTS = ALL_TESTS.filter((test) => !only || test.name.includes(only));
