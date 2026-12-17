@@ -256,20 +256,21 @@ export class Effects {
     this.sparks.geometry.attributes.color.needsUpdate = true;
   }
 
-  smokePuff(x, y, z, { scale = 1.8, life = 1.8, color = 0x806e73, rise = 1.1 } = {}) {
+  smokePuff(x, y, z, { scale = 1.8, life = 1.8, color = 0x806e73, rise = 1.1, rng = Math.random } = {}) {
+    const roll = () => rng();
     const sprite = this.smoke[this._spriteCursor];
     this._spriteCursor = (this._spriteCursor + 1) % MAX_SMOKE;
     sprite.visible = true;
-    sprite.position.set(x + (Math.random() - 0.5) * 0.6, y, z + (Math.random() - 0.5) * 0.6);
+    sprite.position.set(x + (roll() - 0.5) * 0.6, y, z + (roll() - 0.5) * 0.6);
     sprite.material.color.setHex(color);
     sprite.material.opacity = 0.42;
     sprite.scale.setScalar(scale * 0.45);
     sprite.userData.life = life;
     sprite.userData.maxLife = life;
     sprite.userData.scale = scale;
-    sprite.userData.drift.set((Math.random() - 0.5) * 0.7, rise, (Math.random() - 0.5) * 0.7);
-    sprite.userData.spin = (Math.random() - 0.5) * 0.7;
-    sprite.material.rotation = Math.random() * Math.PI;
+    sprite.userData.drift.set((roll() - 0.5) * 0.7, rise, (roll() - 0.5) * 0.7);
+    sprite.userData.spin = (roll() - 0.5) * 0.7;
+    sprite.material.rotation = roll() * Math.PI;
   }
 
   flash(x, y, z, { color = 0xffcf8c, scale = 1.5, life = 0.08, grow = 2.2 } = {}) {

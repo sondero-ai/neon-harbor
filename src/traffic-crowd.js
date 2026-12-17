@@ -1,7 +1,7 @@
-// The pedestrian renderer: nine instanced meshes (torso, head, hair, arms,
-// legs, hat, bag) sharing one fixed 168-slot pool, so any number of live
-// walkers still costs nine draw calls. Traffic owns the slots and simulation;
-// this module only writes matrices and colours.
+// The pedestrian renderer: ten instanced meshes (torso, head, hair, arms,
+// legs, hat, bag, cigarette) sharing one fixed 168-slot pool, so any number of
+// live walkers still costs ten draw calls. Traffic owns the slots and
+// simulation; this module only writes matrices and colours.
 
 import * as THREE from '../vendor/three.module.js';
 
@@ -28,6 +28,9 @@ export class Crowd {
     hatGeometry.translate(0, 0.05, 0);
     // A shopping bag hangs from the right hand on the walk to the food court.
     const bagGeometry = new THREE.BoxGeometry(0.22, 0.2, 0.12);
+    // A lit cigarette in the right hand; the tip points forward and slightly up.
+    const cigGeometry = new THREE.BoxGeometry(0.03, 0.03, 0.12);
+    cigGeometry.translate(0, 0, 0.06);
 
     const makeMaterial = (roughness, metalness = 0.02) => new THREE.MeshStandardMaterial({ roughness, metalness });
     const materials = {
@@ -50,6 +53,7 @@ export class Crowd {
       legRight: [legGeometry, materials.leg],
       hat: [hatGeometry, materials.hat],
       bag: [bagGeometry, materials.bag],
+      cig: [cigGeometry, new THREE.MeshBasicMaterial({ color: 0xffcf8a })],
     };
 
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -132,6 +136,11 @@ export class Crowd {
       this.writePart('bag', slot, -0.32, seated ? 0.7 : 0.82, 0.08, 0);
     } else {
       this.meshes.bag.setMatrixAt(slot, this.zero);
+    }
+    if (ped.smoking) {
+      this.writePart('cig', slot, -0.30, seated ? 1.02 : 1.24, 0.16, -0.35);
+    } else {
+      this.meshes.cig.setMatrixAt(slot, this.zero);
     }
     for (const mesh of Object.values(this.meshes)) mesh.instanceMatrix.needsUpdate = true;
   }

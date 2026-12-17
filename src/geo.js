@@ -387,6 +387,22 @@ export function makeSignTexture({
   });
 }
 
+/** A flat, transparent paint decal: cream text on transparent, no fill. */
+export function makePaintDecal({ title, sub = '', width = 512, height = 256, color = '#f2ead7' } = {}) {
+  return canvasTexture(width, height, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `bold ${Math.round(h * 0.42)}px "Arial Narrow", Arial, sans-serif`;
+    ctx.fillText(title, w / 2, sub ? h * 0.38 : h / 2);
+    if (sub) {
+      ctx.font = `bold ${Math.round(h * 0.18)}px "Arial Narrow", Arial, sans-serif`;
+      ctx.fillText(sub, w / 2, h * 0.76);
+    }
+  });
+}
+
 export function makeBillboardTexture({ title, sub, accent = '#ff6f61', second = '#3fe0cf' }) {
   return canvasTexture(1024, 512, (ctx, w, h) => {
     const background = ctx.createLinearGradient(0, 0, w, h);

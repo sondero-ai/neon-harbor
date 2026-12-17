@@ -21,6 +21,7 @@ import {
   mergeGeometries,
 } from '../geo.js';
 import { makeRng } from '../random.js';
+import { STREET_BENCHES } from '../social-spots.js';
 import {
   addBox,
   addCylinder,
@@ -270,6 +271,97 @@ export function buildStreetPools(world, entries) {
   world.root.add(mesh);
 }
 
+// Street benches: a merged seat/backrest/legs set for every clear anchor in
+// social-spots.js, plus a litter bin beside every second one. Each bench adds
+// two player-sittable seats and a solid low collider; a bench whose anchor a
+// building already owns is dropped so a wall never swallows the seat.
+export function buildStreetBenches(world) {
+  world.streetBenches = [];
+  const parts = [];
+  const baseY = WORLD.sidewalkHeight;
+  STREET_BENCHES.forEach((bench, index) => {
+    if (world.collides(bench.x, bench.z, 0.45)) return;
+    const cos = Math.cos(bench.yaw);
+    const sin = Math.sin(bench.yaw);
+    const at = (lx, lz) => ({
+      x: bench.x + lx * cos + lz * sin,
+      z: bench.z - lx * sin + lz * cos,
+    });
+
+    addBox(parts, 1.9, 0.14, 0.58, bench.x, baseY + 0.45, bench.z, 0x7a5a44, { ry: bench.yaw });
+    const back = at(0, -0.24);
+    addBox(parts, 1.9, 0.52, 0.09, back.x, baseY + 0.72, back.z, 0x6a4c3a, { ry: bench.yaw });
+    for (const side of [-1, 1]) {
+      const leg = at(side * 0.78, 0);
+      addBox(parts, 0.14, 0.44, 0.5, leg.x, baseY + 0.22, leg.z, 0x3a3034, { ry: bench.yaw });
+    }
+
+    let bin = null;
+    if (index % 2 === 0) {
+      const candidate = at(1.32, -0.08);
+      if (!world.collides(candidate.x, candidate.z, 0.35)) {
+        bin = candidate;
+        addBox(parts, 0.42, 0.6, 0.42, bin.x, baseY + 0.3, bin.z, 0x2f4a42, { ry: bench.yaw });
+        addBox(parts, 0.5, 0.06, 0.5, bin.x, baseY + 0.63, bin.z, 0x24352f, { ry: bench.yaw });
+      }
+    }
+
+    const seats = [];
+    for (const side of [-1, 1]) {
+      // Seats sit 0.95 m in front of the anchor, on the front edge of the
+      // seat box: clear of the bench collider (0.34 m half-depth plus the
+      // 0.46 m player radius) so a player who stands up can walk away.
+      const seatAt = at(side * 0.45, 0.95);
+      const seat = {
+        x: seatAt.x,
+        z: seatAt.z,
+        y: baseY,
+        yaw: bench.yaw,
+        kind: 'street',
+        occupant: null,
+        playerSeat: true,
+      };
+      world.seats.push(seat);
+      seats.push(seat);
+    }
+
+    // Rotated footprint of the seat box plus backrest, kept low so walkers
+    // and the player can be pushed around it but a car never clips through.
+    const halfX = 1.0 * Math.abs(cos) + 0.34 * Math.abs(sin);
+    const halfZ = 1.0 * Math.abs(sin) + 0.34 * Math.abs(cos);
+    world.colliders.push({
+      kind: 'prop',
+      minX: bench.x - halfX,
+      maxX: bench.x + halfX,
+      minZ: bench.z - halfZ,
+      maxZ: bench.z + halfZ,
+      minY: 0,
+      maxY: baseY + 0.7,
+    });
+    if (bin) {
+      world.colliders.push({
+        kind: 'prop',
+        minX: bin.x - 0.25,
+        maxX: bin.x + 0.25,
+        minZ: bin.z - 0.25,
+        maxZ: bin.z + 0.25,
+        minY: 0,
+        maxY: baseY + 0.7,
+      });
+    }
+    world.streetBenches.push({ index, x: bench.x, z: bench.z, yaw: bench.yaw, seats });
+  });
+
+  if (parts.length === 0) return;
+  const mesh = new THREE.Mesh(
+    mergeGeometries(parts),
+    material(0xffffff, { vertexColors: true, roughness: 0.84, metalness: 0.02 }),
+  );
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  world.root.add(mesh);
+}
+
 export function buildSigns(world) {
   const find = (x, z, minHeight = 0) => {
     let best = null;
@@ -400,13 +492,19 @@ export function buildSigns(world) {
   // Blade signs hanging over Vega Strip, angled to read down the street.
   const bladeTitles = ['NIGHT', 'EL MAR', 'ARCADE', 'RADIO', 'TIDE', 'SURF', 'MOTEL', 'LUNA'];
   const bladeColors = ['#3fe0cf', '#ffc95c', '#ff8a72', '#ff6f61'];
-  const northX = [-108, -54, 54, 108];
-  northX.forEach((x, index) => {
+  const BLADE_X = [-108, -54, 54, 108];
+  // The gas-station and mall blocks carry their own lit fascia and facade
+  // sign. A blade on those blocks hangs in front of the landmark name, so the
+  // two landmark blocks are skipped on both kerbs.
+  const LANDMARK_BLOCKS = new Set([-108, 54]);
+  const bladeX = BLADE_X.filter((x) => !LANDMARK_BLOCKS.has(x));
+  bladeX.forEach((x) => {
+    const index = BLADE_X.indexOf(x);
     const sign = makeBladeSignTexture(world, bladeTitles[index], bladeColors[index % bladeColors.length]);
     addBladeSign(world, x, 7.4, 35.3, sign, index % 2 === 0 ? 0x3fe0cf : 0xffc95c, 1);
   });
-  const southX = [-108, -54, 54, 108];
-  southX.forEach((x, index) => {
+  bladeX.forEach((x) => {
+    const index = BLADE_X.indexOf(x);
     const sign = makeBladeSignTexture(world, bladeTitles[index + 4], bladeColors[(index + 2) % bladeColors.length]);
     addBladeSign(world, x, 7.0, 18.7, sign, index % 2 === 0 ? 0xff8a72 : 0xffc95c, -1);
   });

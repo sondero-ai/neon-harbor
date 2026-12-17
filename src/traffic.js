@@ -10,7 +10,10 @@ import { WORLD } from './config.js';
 import { makeRng } from './random.js';
 import { Crowd, MAX_PEDS } from './traffic-crowd.js';
 import {
+  canRecycle as canRecycleCar,
   ejectDriver,
+  inView,
+  makeView,
   removeCar,
   spawnAmbientCar,
   spawnLaneCar,
@@ -27,6 +30,7 @@ import {
   nearestBlock,
   panic,
   pickBeachTarget,
+  recoverPed,
   releasePedSeat,
   sendPedFleeing,
   setNextCorner,
@@ -56,7 +60,9 @@ export class Traffic {
     this.player = player;
     this.police = null;
     this.mallLife = null;
+    this.socialLife = null;
     this.gasStation = null;
+    this.camera = null;
     this.onPedDeath = null;
     this.onArmedHostile = null;
     this.armedAlertShown = false;
@@ -276,8 +282,18 @@ export class Traffic {
     return ejectDriver(this, car);
   }
 
-  updateCars(dt, elapsed, player) {
-    return updateCars(this, dt, elapsed, player);
+  updateCars(dt, elapsed, player, camera = null) {
+    return updateCars(this, dt, elapsed, player, camera);
+  }
+
+  /** True when the car may be recycled without popping inside the camera. */
+  canRecycle(car) {
+    return canRecycleCar(this, car, makeView(this.camera));
+  }
+
+  /** True when the stored camera can currently see the point. */
+  inViewAt(x, z, radius = 0) {
+    return inView(this, x, z, radius);
   }
 
   // ---------------------------------------------------------------- pedestrians
@@ -322,6 +338,16 @@ export class Traffic {
     return pickBeachTarget(this, ped);
   }
 
+  recoverPed(ped) {
+    return recoverPed(this, ped);
+  }
+
+  /** Active sidewalk walkers: everyone but beach wanderers, shoppers and guards. */
+  sidewalkCount() {
+    return this.peds.filter((ped) => ped.active
+      && ped.mode !== 'beach' && ped.mode !== 'mall' && ped.mode !== 'guard').length;
+  }
+
   updatePeds(dt, elapsed) {
     return updatePeds(this, dt, elapsed);
   }
@@ -364,10 +390,11 @@ export class Traffic {
 
   // ---------------------------------------------------------------- per frame
 
-  update(dt, elapsed) {
+  update(dt, elapsed, camera = null) {
     const player = this.player;
     if (!player) return;
-    this.updateCars(dt, elapsed, player);
+    this.camera = camera;
+    this.updateCars(dt, elapsed, player, camera);
     this.updatePeds(dt, elapsed);
     this.flushCrowd();
   }

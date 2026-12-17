@@ -14,7 +14,7 @@ const TAU = Math.PI * 2;
 
 const CORNER = 17.4;
 export const PANIC_RADIUS = 14;
-const FLEE_SPEED = 1.6;
+export const FLEE_SPEED = 1.6;
 const ARMED_JACKET = 0x6b1e29;
 const ARMED_CHANCE = 0.15;
 const ARMED_DRAW_SECONDS = 0.9;
@@ -64,7 +64,7 @@ const pants = [0x252334, 0x3a3340, 0x2d3f4a, 0x51463c, 0x1d222c, 0x5d5548];
 const skins = [0xb87a60, 0x8c5a44, 0xd9a37c, 0x6e4636, 0xc28d6a, 0x9c6c50];
 const hairs = [0x24161c, 0x3b241c, 0x17141a, 0x6b4a2c, 0x8f8272, 0x4a2b33];
 
-export function spawnPed(traffic, { x, z, yaw = 0, mode = 'loop', target = null, anchor = null, phase = null, armed = null, guard = false, bag = false, valet = false }) {
+export function spawnPed(traffic, { x, z, yaw = 0, mode = 'loop', target = null, anchor = null, phase = null, armed = null, guard = false, bag = false, valet = false, smoking = false, social = null }) {
   let slot = -1;
   for (let i = 0; i < MAX_PEDS; i += 1) {
     if (!traffic.peds.some((ped) => ped.active && ped.slot === i)) {
@@ -125,12 +125,25 @@ export function spawnPed(traffic, { x, z, yaw = 0, mode = 'loop', target = null,
     guard: Boolean(guard),
     valet: Boolean(valet),
     bag: Boolean(bag),
+    smoking: Boolean(smoking),
+    social,
+    smokeTimer: 0,
     sitting: false,
     seat: null,
+    mallLevel: 0,
+    floorY: null,
+    riding: null,
+    fleeDown: false,
+    fleePath: null,
+    fleePathIndex: 0,
     mode: guard ? 'guard' : mode,
     target: target ?? { x, z },
     anchor: anchor ?? { x, z },
     pause: 0,
+    blockedTime: 0,
+    blockedStep: false,
+    checkedTarget: null,
+    targetUnreachable: false,
     blockX: 0,
     blockZ: 0,
     cornerIndex: 0,
@@ -187,11 +200,48 @@ export function setNextCorner(traffic, ped) {
   ped.target = { x: ped.blockX + corner[0], z: ped.blockZ + corner[1] };
 }
 
-/** Stand a seated pedestrian up and free the chair for anyone else. */
+/**
+ * Stop an interrupted escalator ride at the nearer landing (below half the run
+ * the shopper steps back to the entry, above half it steps off at the exit),
+ * so a panicking, dying or despawned shopper never keeps a frozen ride and
+ * never hangs mid-shaft. The rest of the route is trimmed to the next walk leg
+ * on that landing's floor; a shopper with no such leg left is retired by the
+ * mall update instead of walking a level it is not on.
+ */
+function stopRide(ped) {
+  if (!ped.riding) return;
+  const run = ped.riding.run;
+  const landing = ped.riding.t < 0.5 ? run.entry : run.exit;
+  ped.riding = null;
+  ped.x = landing.x;
+  ped.z = landing.z;
+  ped.mallLevel = landing.y > 1 ? 1 : 0;
+  ped.floorY = ped.mallLevel === 1 ? 4.5 : 0.16;
+  ped.y = ped.floorY;
+  ped.motion = 0;
+  if (!ped.route) return;
+  if (ped.routeIndex < ped.route.length && ped.route[ped.routeIndex].type === 'escalator') {
+    ped.routeIndex += 1;
+  }
+  while (ped.routeIndex < ped.route.length) {
+    const waypoint = ped.route[ped.routeIndex];
+    if (waypoint.type === 'walk' && (waypoint.level ?? 0) === ped.mallLevel) break;
+    ped.routeIndex += 1;
+  }
+  if (ped.routeIndex < ped.route.length) {
+    ped.target = { ...ped.route[ped.routeIndex] };
+    ped.pause = 0;
+  } else {
+    ped.target = { x: ped.x, z: ped.z };
+  }
+}
+
+/** Stand a seated pedestrian up, free the chair and step off an escalator. */
 export function releasePedSeat(traffic, ped) {
   if (ped.seat && ped.seat.occupant === ped) ped.seat.occupant = null;
   ped.seat = null;
   ped.sitting = false;
+  stopRide(ped);
 }
 
 export function despawnPed(traffic, ped) {
@@ -319,6 +369,89 @@ export function pickBeachTarget(traffic, ped) {
   ped.target = { ...ped.anchor };
 }
 
+/**
+ * True when a walker can cross the straight line between two points without
+ * touching a collider. Social life uses it to validate a wander step and to
+ * send a social pedestrian back to its spot anchor in a direct line.
+ */
+export function walkLineClear(world, fromX, fromZ, toX, toZ, radius = 0.36) {
+  const distance = Math.hypot(toX - fromX, toZ - fromZ);
+  const steps = Math.max(2, Math.ceil(distance / 0.3));
+  for (let step = 1; step <= steps; step += 1) {
+    const t = step / steps;
+    if (world.collides(fromX + (toX - fromX) * t, fromZ + (toZ - fromZ) * t, radius)) return false;
+  }
+  return true;
+}
+
+/**
+ * Re-roll a walker that has been wedged for over a second: a beach walker
+ * picks a clear patch of sand, a crosser finishes the crossing, a shopper
+ * skips the waypoint it cannot reach, a social walker goes back to its spot
+ * anchor in a clear straight line (despawning when the anchor is blocked),
+ * and loop/idle walkers aim for the nearest clear corner of their block. Only
+ * a far-away walker with no clear corner is recycled, so a watched pedestrian
+ * never pops.
+ */
+export function recoverPed(traffic, ped) {
+  if (ped.mode === 'beach') {
+    for (let i = 0; i < 8; i += 1) {
+      traffic.pickBeachTarget(ped);
+      if (!traffic.world.collides(ped.target.x, ped.target.z, 0.3)) return;
+    }
+    ped.target = { ...ped.anchor };
+    return;
+  }
+  if (ped.mode === 'cross') {
+    traffic.finishCrossing(ped);
+    return;
+  }
+  if (ped.mode === 'mall') {
+    ped.routeIndex = Math.min((ped.routeIndex ?? 0) + 1, (ped.route?.length ?? 1));
+    if (ped.route && ped.routeIndex < ped.route.length) ped.target = { ...ped.route[ped.routeIndex] };
+    return;
+  }
+  if (ped.mode === 'social') {
+    const spot = ped.social?.spot;
+    if (!spot
+      || traffic.world.collides(spot.x, spot.z, 0.3)
+      || !traffic.world.onBlock(spot.x, spot.z)
+      || !walkLineClear(traffic.world, ped.x, ped.z, spot.x, spot.z)) {
+      traffic.despawnPed(ped);
+      return;
+    }
+    if (ped.social) ped.social.wander = null;
+    ped.target = { x: spot.x, z: spot.z };
+    ped.pause = 0;
+    return;
+  }
+  // loop and idle: aim at the nearest clear corner of the current block.
+  const block = traffic.nearestBlock(ped.x, ped.z);
+  const corners = [
+    { x: block.x - 17.4, z: block.z - 17.4 },
+    { x: block.x + 17.4, z: block.z - 17.4 },
+    { x: block.x - 17.4, z: block.z + 17.4 },
+    { x: block.x + 17.4, z: block.z + 17.4 },
+  ];
+  const clear = corners
+    .filter((corner) => !traffic.world.collides(corner.x, corner.z, 0.36))
+    .sort((a, b) => Math.hypot(a.x - ped.x, a.z - ped.z) - Math.hypot(b.x - ped.x, b.z - ped.z));
+  if (clear.length > 0) {
+    ped.target = { ...clear[0] };
+    ped.pause = 0;
+    if (ped.mode === 'loop') {
+      ped.blockX = block.x;
+      ped.blockZ = block.z;
+      ped.cornerIndex = clear[0].x > block.x ? (clear[0].z > block.z ? 0 : 3) : (clear[0].z > block.z ? 1 : 2);
+    }
+    return;
+  }
+  if (traffic.player
+    && Math.hypot(ped.x - traffic.player.position.x, ped.z - traffic.player.position.z) > 190) {
+    traffic.despawnPed(ped);
+  }
+}
+
 export function updatePeds(traffic, dt, elapsed) {
   for (const ped of traffic.peds) {
     if (!ped.active) continue;
@@ -335,7 +468,13 @@ export function updatePeds(traffic, dt, elapsed) {
       traffic.updateArmedPed(ped, dt);
       continue;
     }
-    if (ped.fleeTimer > 0) {
+    if (ped.fleeTimer > 0 || ped.fleeDown === true) {
+      // A shopper that panics upstairs runs the ring corridor to the down
+      // escalator and rides it down instead of crossing the atrium void.
+      if (ped.mode === 'mall' && traffic.mallLife?.fleeUpstairs?.(ped, dt)) {
+        ped.fleeTimer = Math.max(0, ped.fleeTimer - dt);
+        continue;
+      }
       traffic.releasePedSeat(ped);
       ped.fleeTimer -= dt;
       const dx = ped.x - ped.fleeFromX;
@@ -345,7 +484,10 @@ export function updatePeds(traffic, dt, elapsed) {
       traffic.walkToward(ped, ped.speed * FLEE_SPEED, dt);
       ped.phase += dt * 7;
       ped.motion = damp(ped.motion, 1, 8, dt);
-      ped.y = damp(ped.y, traffic.world.groundHeightAt(ped.x, ped.z), 15, dt);
+      // Flee on the floor the shopper is on, not the ground under it: an
+      // upstairs panic must not sink through the slab.
+      const fleeBase = Number.isFinite(ped.floorY) ? ped.floorY : traffic.world.groundHeightAt(ped.x, ped.z);
+      ped.y = damp(ped.y, fleeBase, 15, dt);
       if (ped.fleeTimer <= 0) {
         if (ped.fleeResumeTarget) {
           ped.target = { ...ped.fleeResumeTarget };
@@ -368,6 +510,8 @@ export function updatePeds(traffic, dt, elapsed) {
       }
     } else if (ped.mode === 'mall') {
       moving = traffic.mallLife ? traffic.mallLife.updatePed(ped, dt) : false;
+    } else if (ped.mode === 'social') {
+      moving = traffic.socialLife ? traffic.socialLife.updatePed(ped, dt) : false;
     } else if (ped.mode === 'idle' || ped.mode === 'walk') {
       moving = traffic.walkToward(ped, ped.speed, dt);
       if (!moving) {
@@ -384,19 +528,44 @@ export function updatePeds(traffic, dt, elapsed) {
       if (!moving) traffic.arriveCorner(ped);
     }
 
+    // A deflected step is not progress, and a target behind a wall can never
+    // be reached. Either way the walker is wedged: it keeps counting through
+    // the short pause it takes after a failed step. A deliberately paused
+    // walker is resting, not stuck, so its stale target flag is ignored until
+    // it walks again. Recovery re-aims it; if the new aim is clear, the next
+    // free step resets the timer.
+    const wedged = ped.blockedStep === true || (ped.pause <= 0 && ped.targetUnreachable === true);
+    if (moving && !wedged) {
+      ped.blockedTime = 0;
+    } else if (wedged && !ped.sitting
+      && ped.mode !== 'guard' && ped.mode !== 'mall'
+      && !(ped.armed && (ped.hostile || ped.hostileDraw > 0))) {
+      ped.blockedTime += dt;
+      if (ped.blockedTime > 1.2) {
+        traffic.recoverPed(ped);
+        ped.blockedTime = 0;
+        ped.blockedStep = false;
+        ped.targetUnreachable = false;
+        ped.checkedTarget = null;
+      }
+    } else {
+      ped.blockedTime = 0;
+    }
+
     if (moving) {
       ped.phase += dt * (ped.mode === 'cross' ? 7.2 : 4.9) * (ped.mode === 'cross' ? 1.15 : 1);
       ped.motion = damp(ped.motion, 1, 8, dt);
     }
-    ped.y = damp(ped.y, traffic.world.groundHeightAt(ped.x, ped.z), 15, dt);
+    if (!ped.riding) {
+      const base = Number.isFinite(ped.floorY) ? ped.floorY : traffic.world.groundHeightAt(ped.x, ped.z);
+      ped.y = damp(ped.y, base, 15, dt);
+    }
   }
 
   traffic.pedTimer -= dt;
   if (traffic.pedTimer <= 0 && traffic.player) {
     traffic.pedTimer = 0.5;
-    const sidewalkCount = traffic.peds.filter((ped) => ped.active
-      && ped.mode !== 'beach' && ped.mode !== 'mall' && ped.mode !== 'guard').length;
-    if (sidewalkCount < traffic.sidewalkTarget) {
+    if (traffic.sidewalkCount() < traffic.sidewalkTarget) {
       traffic.spawnAmbientPed(traffic.player);
     }
     for (const ped of traffic.peds) {
@@ -510,12 +679,23 @@ export function armedPedShoot(traffic, ped) {
 }
 
 export function walkToward(traffic, ped, speed, dt) {
+  // A target inside a wall, or behind one, can never be reached: this walker
+  // has no pathfinding and only slides along faces. Flag it once per target
+  // object so updatePeds can count the walker as blocked from the first step
+  // instead of waiting for the wall to deflect it.
+  if (ped.checkedTarget !== ped.target) {
+    ped.checkedTarget = ped.target;
+    const chestY = ped.y + 1.28;
+    ped.targetUnreachable = traffic.world.collides(ped.target.x, ped.target.z, 0.3)
+      || traffic.world.lineBlocked(ped.x, chestY, ped.z, ped.target.x, chestY, ped.target.z, 0.2);
+  }
   const dx = ped.target.x - ped.x;
   const dz = ped.target.z - ped.z;
   const distance = Math.hypot(dx, dz);
   if (distance < 0.08) {
     ped.x = ped.target.x;
     ped.z = ped.target.z;
+    ped.blockedStep = false;
     return false;
   }
   const step = Math.min(distance, speed * dt);
@@ -533,7 +713,11 @@ export function walkToward(traffic, ped, speed, dt) {
   if (Math.hypot(full.x - wantX, full.z - wantZ) < 0.01) {
     movedX = full.x - ped.x;
     movedZ = full.z - ped.z;
+    ped.blockedStep = false;
   } else {
+    // The full step hit something. A slide still counts as a blocked step so
+    // updatePeds can recover a pedestrian wedged along a wall.
+    ped.blockedStep = true;
     const slideX = traffic.world.resolveCircle(wantX, ped.z, radius);
     if (Math.abs(slideX.x - wantX) < 0.01 && Math.abs(slideX.z - ped.z) < 0.01) {
       movedX = slideX.x - ped.x;

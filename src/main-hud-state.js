@@ -70,6 +70,17 @@ export function hudState(game) {
   }
   const police = game.police.hudState;
   const radio = game.radio.state;
+  const upperShoppers = game.mallLife
+    ? game.mallLife.shoppers.filter((ped) => ped.active && !ped.dead && ped.mode === 'mall' && ped.mallLevel === 1).length
+    : 0;
+  const social = game.socialLife
+    ? {
+        pedestrians: game.traffic.peds.filter((ped) => ped.active && ped.mode === 'social').length,
+        seated: game.world.seats.filter((seat) => seat.kind === 'street' && seat.occupant && seat.occupant !== 'player').length,
+        spots: game.socialLife.spots.length,
+        occupiedSpots: game.socialLife.spots.filter((spot) => spot.occupants.some((ped) => ped.active)).length,
+      }
+    : null;
   return {
     player,
     objective: game.objective,
@@ -85,8 +96,9 @@ export function hudState(game) {
     district: districtAt(player.position.x, player.position.z),
     street: streetAt(player.position.x, player.position.z),
     mall: game.world.mall
-      ? { label: game.world.mall.label, bounds: game.world.mall.bounds }
+      ? { label: game.world.mall.label, bounds: game.world.mall.bounds, upperShoppers }
       : null,
+    social,
     parking: game.parking
       ? { occupied: game.parking.occupied, slots: game.parking.slots.length, valet: Boolean(game.parking.valet) }
       : null,

@@ -1,23 +1,28 @@
-// Solano Mall: a hollow, enterable building on block (54, 0). The shell is a
-// 32 x 16 m box with 0.5 m walls, a 3.2 m main door on the +z (Vega Strip)
-// wall and a matching lot door on the -z wall. Inside are six shop bays, a
-// food court with six tables and twenty-four chairs, planters, a visual
-// mezzanine band and three point lights. Static geometry is merged by
-// material so the whole building costs a dozen draw calls, not hundreds.
+// Solano Mall: a hollow, enterable two-storey building on block (54, 0). The
+// shell is a 32 x 16 m box with 0.5 m walls, a 3.2 m main door on the +z (Vega
+// Strip) wall and a matching lot door on the -z wall. Inside are six ground
+// shop bays, a food court with six tables and twenty-four chairs, planters,
+// and a real upper floor built by mall-upper.js: a slab ring around the
+// atrium, escalators, staff gates, upper shops and benches. Static geometry is
+// merged by material so the whole building costs a couple dozen draw calls,
+// not hundreds.
 //
 // The building footprint is pedestrian-only: world.vehicleBlocked refuses it
 // for every vehicle, and each wall segment is a normal collider, so the
 // existing 2D resolveCircle keeps walkers, officers and mission enemies out.
+// The upper slab is sight-only (world.sightColliders), so the ground floor
+// stays walkable underneath it.
 
 import * as THREE from '../vendor/three.module.js';
 import { WORLD } from './config.js';
 import { canvasTexture, makeSignTexture, mergeGeometries } from './geo.js';
+import { buildMallUpper } from './mall-upper.js';
 import { addBox, addCylinder, addPart, basicMaterial, material } from './world-kit.js';
 
 export const MALL_LABEL = 'SOLANO MALL';
 export const MALL_BOUNDS = { minX: 38, maxX: 70, minZ: 0, maxZ: 16 };
 export const MALL_FLOOR = 0.16;
-export const MALL_CEILING = 6.2;
+export const MALL_CEILING = 8.3;
 
 const WALL = 0.5;
 const DOOR_WIDTH = 3.2;
@@ -140,6 +145,23 @@ export function buildMall(world) {
     addBox(glassParts, 0.08, 2.3, maxZ - minZ - 3, x, 2.55, 8, 0x6fd3d8, {});
   }
 
+  // Upper exterior window band between the two floors, broken by mullions so
+  // the second storey reads from the strip.
+  for (const z of [maxZ + 0.06, minZ - 0.06]) {
+    addBox(glassParts, maxX - minX - 1.2, 2.0, 0.08, (minX + maxX) / 2, 6.0, z, 0x6fd3d8, {});
+    addBox(trimParts, maxX - minX + 0.4, 0.16, 0.14, (minX + maxX) / 2, 5.0, z + Math.sign(z - 8) * 0.03, 0x2a2230);
+    addBox(trimParts, maxX - minX + 0.4, 0.16, 0.14, (minX + maxX) / 2, 7.0, z + Math.sign(z - 8) * 0.03, 0x2a2230);
+  }
+  for (const x of [minX - 0.06, maxX + 0.06]) {
+    addBox(glassParts, 0.08, 2.0, maxZ - minZ - 4, x, 6.0, 8, 0x6fd3d8, {});
+    addBox(trimParts, 0.14, 0.16, maxZ - minZ - 3.6, x + Math.sign(x - 54) * 0.03, 5.0, 8, 0x2a2230);
+    addBox(trimParts, 0.14, 0.16, maxZ - minZ - 3.6, x + Math.sign(x - 54) * 0.03, 7.0, 8, 0x2a2230);
+  }
+  for (let x = 42; x <= 66; x += 4) {
+    addBox(trimParts, 0.14, 2.1, 0.14, x, 6.0, maxZ + 0.09, 0x2a2230);
+    addBox(trimParts, 0.14, 2.1, 0.14, x, 6.0, minZ - 0.09, 0x2a2230);
+  }
+
   // A canopy over the main entrance on two posts clear of the door gap.
   addBox(trimParts, 8.4, 0.28, 2.6, DOOR_X, 3.66, maxZ + 1.3, 0x2f2635);
   for (const x of [DOOR_X - 3.9, DOOR_X + 3.9]) {
@@ -233,12 +255,12 @@ export function buildMall(world) {
       new THREE.PlaneGeometry(4.0, 1.16),
       new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }),
     );
-    if (north) sign.position.set(bx, 4.35, bz - 0.12);
-    else if (south) { sign.position.set(bx, 4.35, bz + 0.12); sign.rotation.y = Math.PI; }
-    else { sign.position.set(bx + 0.12, 4.35, bz); sign.rotation.y = Math.PI / 2; }
+    if (north) sign.position.set(bx, 3.55, bz - 0.12);
+    else if (south) { sign.position.set(bx, 3.55, bz + 0.12); sign.rotation.y = Math.PI; }
+    else { sign.position.set(bx + 0.12, 3.55, bz); sign.rotation.y = Math.PI / 2; }
     group.add(sign);
     signMeshes.push(sign);
-    addBox(neonParts, west ? 0.13 : 4.2, 0.1, west ? 4.2 : 0.13, north ? bx : west ? bx + 0.14 : bx, 3.7, north ? bz - 0.14 : south ? bz + 0.14 : bz, bay.color ? Number(`0x${bay.color.slice(1)}`) : 0xffc95c);
+    addBox(neonParts, west ? 0.13 : 4.2, 0.1, west ? 4.2 : 0.13, north ? bx : west ? bx + 0.14 : bx, 2.9, north ? bz - 0.14 : south ? bz + 0.14 : bz, bay.color ? Number(`0x${bay.color.slice(1)}`) : 0xffc95c);
   }
 
   // The jewelry register, on the west counter, facing the hall.
@@ -261,7 +283,7 @@ export function buildMall(world) {
       toneMapped: false,
     }),
   );
-  foodSign.position.set(maxX - WALL - 0.08, 3.6, 8);
+  foodSign.position.set(maxX - WALL - 0.08, 3.2, 8);
   foodSign.rotation.y = -Math.PI / 2;
   group.add(foodSign);
 
@@ -304,19 +326,6 @@ export function buildMall(world) {
     addPart(furnitureParts, new THREE.ConeGeometry(0.95, 1.8, 8), px, floorY + 3.1, pz, 0x2f6a52);
     collider(world, px - size / 2, px + size / 2, pz - size / 2, pz + size / 2, 0.86, 'prop');
   }
-
-  // ---------------------------------------------------------------- mezzanine
-  // A visual band and glass rail (no traversable second floor).
-  for (const side of [-1, 1]) {
-    const z = side === -1 ? 2.0 : 14.0;
-    addBox(trimParts, 24, 0.34, 0.9, 54, 3.9, z, 0x4b3c49);
-    addBox(glassParts, 23.6, 0.72, 0.06, 54, 4.42, z + side * 0.34, 0x9fe8ff, {});
-    for (let x = 42; x <= 66; x += 4) {
-      addBox(trimParts, 0.08, 0.8, 0.08, x, 4.4, z + side * 0.34, 0x2a2230);
-    }
-  }
-  addBox(trimParts, 0.9, 0.34, 11, minX + WALL + 1.6, 3.9, 8, 0x4b3c49);
-  addBox(glassParts, 0.06, 0.72, 10.6, minX + WALL + 2.06, 4.42, 8, 0x9fe8ff, {});
 
   // Emissive ceiling troughs add light without adding point lights.
   for (const z of [4.0, 12.0]) {
@@ -383,8 +392,12 @@ export function buildMall(world) {
     new THREE.PlaneGeometry(15, 3.4),
     new THREE.MeshBasicMaterial({ map: signTexture, toneMapped: false }),
   );
-  mallSign.position.set(54, 4.9, maxZ + 0.08);
+  mallSign.position.set(54, 5.4, maxZ + 0.16);
   group.add(mallSign);
+
+  // ---------------------------------------------------------------- upper floor
+  const upper = buildMallUpper(world, group, MALL_BOUNDS, { floorY, ceilingY: MALL_CEILING });
+  seats.push(...upper.seats);
 
   // ---------------------------------------------------------------- lights
   const lights = [];
@@ -407,6 +420,9 @@ export function buildMall(world) {
     register,
     seats,
     label: MALL_LABEL,
+    upperFloor: upper.upperFloor,
+    escalators: upper.escalators,
+    gates: upper.gates,
     interior: {
       minX: minX + WALL,
       maxX: maxX - WALL,
@@ -419,6 +435,7 @@ export function buildMall(world) {
     lights,
     sign: mallSign,
     update(dt, player) {
+      upper.update(dt);
       if (!player) return;
       for (const door of doors) {
         const distance = Math.hypot(player.position.x - door.x, player.position.z - door.z);

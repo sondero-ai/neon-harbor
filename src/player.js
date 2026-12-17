@@ -443,7 +443,7 @@ export class Player {
     this.sitting = true;
     this.seat = seat;
     seat.occupant = 'player';
-    this.position.set(seat.x, this.world.groundHeightAt(seat.x, seat.z), seat.z);
+    this.position.set(seat.x, Number.isFinite(seat.y) ? seat.y : this.world.groundHeightAt(seat.x, seat.z), seat.z);
     this.velocity.set(0, 0, 0);
     this.speed = 0;
     this.grounded = true;

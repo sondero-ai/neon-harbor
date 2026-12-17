@@ -26,6 +26,7 @@ import { Vehicles } from './vehicle-fleet.js';
 import { Interactions } from './interactions.js';
 import { Traffic } from './traffic.js';
 import { MallLife } from './mall-life.js';
+import { SocialLife } from './social-life.js';
 import { ParkingLot } from './parking.js';
 import { MallRobbery } from './robbery.js';
 import { Input } from './input.js';
@@ -172,6 +173,8 @@ class Game {
     this.player.traffic = this.traffic;
     this.mallLife = new MallLife(this.traffic, this.world.mall, this.environment);
     this.traffic.mallLife = this.mallLife;
+    this.socialLife = new SocialLife(this.traffic, this.world);
+    this.traffic.socialLife = this.socialLife;
     this.police = new Police(this.scene, this.world, this.vehicles, this.player, this.traffic, this.effects, this.audio, {
       onDown: (type) => this.beginDown(type),
     });
@@ -469,6 +472,11 @@ class Game {
     this.spawnOpeningCars();
     this.traffic.seedAmbient(this.player, { spawnBeach });
     this.mallLife?.reset();
+    this.socialLife?.reset();
+    // The refill loop only fills spots 30-140 m from the player, so the spots
+    // around the spawn and the doors are staged on every live reset, the same
+    // way the shots stage them.
+    this.socialLife?.settle();
     this.robbery?.reset();
     this.parking?.reset(this.environment.minutes);
     this.gasStation?.reset();
@@ -590,7 +598,7 @@ class Game {
       if (this.down) {
         this.down.timer -= dt;
         this.player.update(dt, input);
-        this.traffic.update(dt, this.simTime);
+        this.traffic.update(dt, this.simTime, this.camera);
         this.police.update(dt, this.simTime);
         this.player.wanted = this.police.wanted;
         this.vehicles.update(dt, this.simTime);
@@ -635,7 +643,8 @@ class Game {
           if (!this.hud.suppressToasts) this.hud.toast = { title: 'LOW FUEL', sub: 'FIND A SOLANO FUEL STATION', life: 3 };
         }
         this.mallLife.update(dt, this.environment.minutes);
-        this.traffic.update(dt, this.simTime);
+        this.socialLife.update(dt, this.player);
+        this.traffic.update(dt, this.simTime, this.camera);
         this.parking.update(dt, this.environment.minutes);
         this.robbery.update(dt);
         this.police.update(dt, this.simTime);
@@ -789,6 +798,7 @@ try {
       parking: game.parking,
       gasStation: game.gasStation,
       mallLife: game.mallLife,
+      socialLife: game.socialLife,
       robbery: game.robbery,
       police: game.police,
       missions: game.missions,

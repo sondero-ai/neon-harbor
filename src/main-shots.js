@@ -58,6 +58,8 @@ export function applyShot(game, shot) {
       game.police.clearUnits();
       game.vehicles.clear();
       game.traffic.reset({ spawnBeach: false });
+      game.socialLife?.reset();
+      game.socialLife?.settle();
       game.stageDriveShot(shot.drive);
       if (shot.chase) game.police.stageChase(shot.chase, game.player.driving);
       game.player.updateCamera(game.camera, 0, true);
@@ -76,6 +78,7 @@ export function applyShot(game, shot) {
       game.player.cameraPitch = pose.cameraPitch;
       game.player.cameraDistance = pose.distance;
       game.resetCityLife({ spawnBeach: shot.stage !== 'heist' });
+      game.socialLife?.settle();
       if (shot.police) game.police.stageChase(shot.police, game.player);
       game.player.updateCamera(game.camera, 0, true);
       for (let i = 0; i < steps; i += 1) game.tick(STEP);
