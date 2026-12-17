@@ -174,8 +174,9 @@ export const groups = [
       );
       check(
         'test 10: the instanced crowd capacity follows MAX_PEDS',
-        traffic.crowd.capacity === 168 && Object.keys(traffic.crowd.meshes).every(
-          (name) => traffic.crowd.meshes[name].instanceMatrix.count === 168,
+        traffic.crowd.capacity === 168 && Object.entries(traffic.crowd.meshes).every(
+          ([name, mesh]) => mesh.instanceMatrix.count
+            === ((traffic.crowd.paired ?? []).includes(name) ? 336 : 168),
         ),
         `capacity=${traffic.crowd.capacity}`,
       );

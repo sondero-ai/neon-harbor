@@ -68,4 +68,90 @@ export const groups = [
       return results;
     },
   },
+  {
+    name: 'test 38: the crowd has faces, hands and shoes',
+    shot: 'street',
+    body: function crowdAnatomy() {
+      const results = [];
+      const check = (name, ok, detail = '') => {
+        results.push({ name, ok: ok === true, detail: ok === true ? '' : String(detail || '') });
+      };
+      const bounds = (geometry) => {
+        const pos = geometry.attributes.position;
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        for (let i = 0; i < pos.count; i += 1) {
+          const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+          if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+        }
+        return { minX, maxX, minY, maxY, minZ, maxZ, width: maxX - minX, height: maxY - minY, depth: maxZ - minZ };
+      };
+      const neon = window.__neon;
+      const traffic = neon?.debug?.traffic;
+      const crowd = traffic?.crowd;
+      check('test 38: crowd hooks are exposed', Boolean(traffic && crowd?.meshes && typeof crowd.write === 'function'));
+      if (!crowd?.meshes) return results;
+      const paired = Array.isArray(crowd.paired) ? crowd.paired : [];
+      check('test 38: the crowd renders face, hands and shoes',
+        Boolean(crowd.meshes.face && crowd.meshes.hands && crowd.meshes.shoes)
+          && crowd.meshes.face.instanceMatrix.count === 168
+          && crowd.meshes.hands.instanceMatrix.count === 336
+          && crowd.meshes.shoes.instanceMatrix.count === 336
+          && paired.includes('hands') && paired.includes('shoes'),
+        JSON.stringify({ counts: { face: crowd.meshes.face?.instanceMatrix.count, hands: crowd.meshes.hands?.instanceMatrix.count, shoes: crowd.meshes.shoes?.instanceMatrix.count }, paired }));
+
+      const ped = traffic.spawnPed({ x: -63, z: 30.4, yaw: 0, mode: 'idle', armed: false });
+      check('test 38: a pedestrian spawns', Boolean(ped));
+      if (!ped) return results;
+      const s = ped.slot;
+      crowd.write(ped);
+      const scaleAt = (name, index) => {
+        const e = crowd.meshes[name].instanceMatrix.array;
+        const o = index * 16;
+        return Math.abs(e[o]) + Math.abs(e[o + 5]) + Math.abs(e[o + 10]);
+      };
+      const same = (a, ia, b, ib) => {
+        const ea = crowd.meshes[a].instanceMatrix.array;
+        const eb = crowd.meshes[b].instanceMatrix.array;
+        for (let k = 0; k < 16; k += 1) if (Math.abs(ea[ia * 16 + k] - eb[ib * 16 + k]) > 1e-4) return false;
+        return true;
+      };
+      check('test 38: face, hands and shoes are written for a pedestrian',
+        scaleAt('face', s) > 0.1 && scaleAt('hands', s * 2) > 0.1 && scaleAt('hands', s * 2 + 1) > 0.1
+          && scaleAt('shoes', s * 2) > 0.1 && scaleAt('shoes', s * 2 + 1) > 0.1,
+        JSON.stringify({ face: scaleAt('face', s), handL: scaleAt('hands', s * 2), handR: scaleAt('hands', s * 2 + 1), shoeL: scaleAt('shoes', s * 2), shoeR: scaleAt('shoes', s * 2 + 1) }));
+      check('test 38: the face, hands and shoes follow the head, arms and legs',
+        same('face', s, 'head', s) && same('hands', s * 2, 'armLeft', s) && same('hands', s * 2 + 1, 'armRight', s)
+          && same('shoes', s * 2, 'legLeft', s) && same('shoes', s * 2 + 1, 'legRight', s));
+
+      ped.sitting = true;
+      crowd.write(ped);
+      check('test 38: a seated pedestrian keeps face, hands and shoes',
+        scaleAt('face', s) > 0.1 && scaleAt('hands', s * 2) > 0.1 && scaleAt('hands', s * 2 + 1) > 0.1
+          && scaleAt('shoes', s * 2) > 0.1 && scaleAt('shoes', s * 2 + 1) > 0.1);
+      ped.sitting = false;
+      ped.fall = 1;
+      ped.hat = true;
+      crowd.write(ped);
+      check('test 38: a fallen, hatted pedestrian keeps face, hands and shoes',
+        scaleAt('face', s) > 0.1 && scaleAt('hands', s * 2) > 0.1 && scaleAt('shoes', s * 2 + 1) > 0.1);
+      ped.fall = 0;
+
+      crowd.hide(s);
+      check('test 38: hiding a pedestrian hides both paired instances',
+        scaleAt('face', s) === 0 && scaleAt('hands', s * 2) === 0 && scaleAt('hands', s * 2 + 1) === 0
+          && scaleAt('shoes', s * 2) === 0 && scaleAt('shoes', s * 2 + 1) === 0);
+      traffic.despawnPed(ped);
+
+      const headBox = bounds(crowd.meshes.head.geometry);
+      check('test 38: the head geometry carries ears and a nose', headBox.width > 0.34 && headBox.maxZ > 0.16, JSON.stringify(headBox));
+      const hairBox = bounds(crowd.meshes.hair.geometry);
+      const faceBox = bounds(crowd.meshes.face.geometry);
+      check('test 38: the hairline is raised above the face band and below a hat',
+        hairBox.minY > 0.2 && hairBox.minY > faceBox.maxY && faceBox.maxY + 1.36 < 1.61,
+        JSON.stringify({ hairline: hairBox.minY, faceTop: faceBox.maxY, hatBottom: 1.61 - 1.36 }));
+      return results;
+    },
+  },
 ];
