@@ -147,13 +147,16 @@ export const groups = [
       // the player is well away.
       traffic.removeCar(flagged);
       const jamSlot = station.slots[0];
+      // A car leaving the pad whose pull-out is wedged on the kiosk stays in
+      // the waypoint follower (a pull-in vector would hand over to the dock
+      // fallback instead of waiting on the station failure timer).
       const jammed = traffic.spawnLaneCar('sedan', 'z', 1, -81, -20, 0, { fuel: 1 });
       jammed.setPose(-112.8, 0, -Math.PI / 2);
-      jammed.ai.mode = 'pullin';
+      jammed.ai.mode = 'pullout';
       jammed.ai.stuckTime = 0;
       jammed.ai.station = {
         slot: jamSlot,
-        waypoints: [{ x: -120, z: 0 }],
+        waypoints: station.pulloutFor(jamSlot),
         index: 0,
         lastX: -112.8,
         lastZ: 0,
@@ -161,20 +164,30 @@ export const groups = [
       jamSlot.car = jammed;
       jamSlot.phase = 'pullin';
       jamSlot.timer = 0;
+      // Hold the car on the kiosk past the 20 s station failure timer so the
+      // retry path really runs: the car retries its approach instead of
+      // popping while the player watches.
       let removedNear = false;
-      for (let i = 0; i < 150 && !removedNear; i += 1) {
+      let retried = false;
+      for (let i = 0; i < 320 && !removedNear; i += 1) {
+        if (!jammed.removed) jammed.setPose(-112.8, 0, -Math.PI / 2);
+        const stuckBefore = jammed.ai.stuckTime;
         neon.advance(0.1);
+        if (jammed.removed) retried = true;
+        else if (jammed.ai.stuckTime < stuckBefore - 1) retried = true;
         removedNear = jammed.removed === true;
       }
-      check('test 30: a jammed car is not popped while the player watches', !removedNear,
+      check('test 30: a jammed car retries instead of popping while the player watches',
+        !removedNear && retried && jammed.ai.mode === 'pullin',
         JSON.stringify({
-          mode: jammed.ai.mode, x: jammed.position.x, z: jammed.position.z,
+          retried, mode: jammed.ai.mode, x: jammed.position.x, z: jammed.position.z,
           stuckTime: jammed.ai.stuckTime, distance: Math.hypot(jammed.position.x - player.position.x, jammed.position.z - player.position.z),
         }));
       player.teleport(-300, 200);
       let removedFar = false;
       let removalDistance = null;
       for (let i = 0; i < 600 && !removedFar; i += 1) {
+        if (!jammed.removed) jammed.setPose(-112.8, 0, -Math.PI / 2);
         neon.advance(0.1);
         removedFar = jammed.removed === true;
         if (removedFar) {

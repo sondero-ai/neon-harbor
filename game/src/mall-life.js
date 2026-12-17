@@ -8,9 +8,13 @@
 // corridor around the atrium hole, because walking is 2D and the upper slab is
 // sight-only: a straight leg between the bands would cross the void.
 
+import * as THREE from '../vendor/three.module.js';
 import { CLOCK_MINUTES_PER_SECOND } from './config.js';
 import { periodAt } from './environment.js';
 import { makeRng } from './random.js';
+import { FLEE_SPEED } from './traffic-peds.js';
+
+const damp = THREE.MathUtils.damp;
 
 const SHOPPER_TARGET = { night: 4, dawn: 10, day: 20, dusk: 30 };
 const WAYPOINTS = [
@@ -153,6 +157,9 @@ export class MallLife {
       ped.mallLevel = 0;
       ped.floorY = null;
       ped.riding = null;
+      ped.fleeDown = false;
+      ped.fleePath = null;
+      ped.fleePathIndex = 0;
     }
     this.shoppers = [];
     this.target = 0;
@@ -206,6 +213,108 @@ export class MallLife {
       ped.target = ped.target ?? { x: ped.x, z: ped.z };
     }
     ped.pause = this.rng.range(0.2, 0.8);
+  }
+
+  /**
+   * Panic on the upper floor: run the ring corridor to the down escalator and
+   * ride it down, instead of fleeing in a straight line across the atrium
+   * void (the slab is sight-only and the corridor legs are the only clear
+   * walk). Returns true while it is steering the shopper; the caller ticks the
+   * panic timer. Once the shopper is on the ground floor with the ride done it
+   * returns false and the normal ground flee (or the trimmed route) takes over.
+   */
+  fleeUpstairs(ped, dt) {
+    const down = this.mall?.escalators?.find((run) => run.id === 'down');
+    if (!down) {
+      ped.fleeDown = false;
+      return false;
+    }
+    if (ped.riding) {
+      if (ped.fleeDown !== true || ped.riding.run !== down) return false;
+      const run = ped.riding.run;
+      ped.riding.t = Math.min(1, ped.riding.t + (dt * 1.6) / run.length);
+      const t = ped.riding.t;
+      ped.x = run.entry.x + (run.exit.x - run.entry.x) * t;
+      ped.z = run.entry.z + (run.exit.z - run.entry.z) * t;
+      ped.y = run.entry.y + (run.exit.y - run.entry.y) * t;
+      ped.yaw = run.yaw;
+      ped.motion = 0;
+      if (t >= 1) {
+        ped.riding = null;
+        ped.fleeDown = false;
+        ped.fleePath = null;
+        this.setLevel(ped, 0);
+        ped.x = run.exit.x;
+        ped.z = run.exit.z;
+        ped.y = ped.floorY;
+        this.resumeAfterFleeDown(ped);
+      }
+      return true;
+    }
+    if (ped.fleeDown !== true) {
+      if (ped.fleeTimer <= 0 || ped.mallLevel !== 1) return false;
+      if (ped.sitting || ped.seat) this.traffic.releasePedSeat(ped);
+    }
+    if (ped.mallLevel !== 1) {
+      ped.fleeDown = false;
+      return false;
+    }
+    ped.fleeDown = true;
+    if (Math.hypot(down.entry.x - ped.x, down.entry.z - ped.z) <= 0.6) {
+      ped.riding = { run: down, t: 0 };
+      ped.fleePath = null;
+      ped.fleePathIndex = 0;
+      return true;
+    }
+    if (!ped.fleePath || ped.fleePathIndex >= ped.fleePath.length) {
+      ped.fleePath = upperLegs({ x: ped.x, z: ped.z }, { x: down.entry.x, z: down.entry.z });
+      ped.fleePathIndex = 0;
+      ped.pause = 0;
+    }
+    let point = ped.fleePath[ped.fleePathIndex];
+    while (point && Math.hypot(point.x - ped.x, point.z - ped.z) < 0.1) {
+      ped.fleePathIndex += 1;
+      point = ped.fleePath[ped.fleePathIndex];
+    }
+    if (point) {
+      ped.target = point;
+      const moving = this.traffic.walkToward(ped, Math.max(1.1, ped.speed * FLEE_SPEED), dt);
+      if (moving) {
+        ped.motion = damp(ped.motion, 1, 8, dt);
+        ped.phase += dt * 7;
+      } else {
+        // The leg point is reached (or the leg is blocked): take the next one.
+        ped.fleePathIndex += 1;
+      }
+    } else {
+      ped.fleePath = null;
+    }
+    ped.y = damp(ped.y, Number.isFinite(ped.floorY) ? ped.floorY : 4.5, 15, dt);
+    return true;
+  }
+
+  /** Trim a shopper's route to its next ground-floor leg after a flee ride. */
+  resumeAfterFleeDown(ped) {
+    const route = ped.route ?? [];
+    let index = ped.routeIndex ?? 0;
+    while (index < route.length - 1
+      && !(route[index].type === 'escalator' && route[index].id === 'down')) {
+      index += 1;
+    }
+    if (index < route.length && route[index].type === 'escalator' && route[index].id === 'down') index += 1;
+    while (index < route.length && (route[index].type !== 'walk' || (route[index].level ?? 0) !== 0)) index += 1;
+    const next = route[index];
+    const resume = next && next.type === 'walk' ? { x: next.x, z: next.z } : null;
+    ped.routeIndex = resume ? index : route.length;
+    if (resume) {
+      this.setLevel(ped, 0);
+      ped.target = { x: resume.x, z: resume.z };
+    } else {
+      ped.target = { x: ped.x, z: ped.z };
+    }
+    // A panic timer that is still running keeps steering a ground flee; it
+    // restores this route leg when it ends (null resumes on the next tick).
+    ped.fleeResumeTarget = ped.fleeTimer > 0 && resume ? { x: resume.x, z: resume.z } : null;
   }
 
   /** Pick up to `count` distinct entries from a pool. */

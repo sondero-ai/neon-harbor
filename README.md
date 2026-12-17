@@ -105,7 +105,7 @@ driving detail is in [driving](docs/guide/driving.md).
   WebAudio engine, sirens and guns, plus the Audio row in the title and pause
   menus. [HUD, audio and settings →](docs/guide/hud-audio.md)
 - **Dependency-free builds and tests** — four screenshots, an overview GIF, a
-  bounty dossier, 27 unit tests and 501 end-to-end checks.
+  bounty dossier, 27 unit tests and 517 end-to-end checks.
   [Building](docs/guide/building.md) · [Testing](docs/guide/testing.md)
 
 ## Screenshots
@@ -138,7 +138,7 @@ tools are described in [building](docs/guide/building.md).
 | [The radio](docs/guide/radio.md) | stations, tracks, controls, wheel, fallbacks, persistence |
 | [HUD, audio and settings](docs/guide/hud-audio.md) | every HUD card, audio layers, volume/mute, quality |
 | [Serving, capture and the entry build](docs/guide/building.md) | serve, screenshots, GIF, `main.ts`, caps |
-| [Testing and verification](docs/guide/testing.md) | fuel, loot, radio, lanes, routing, 501 E2E checks, media checks |
+| [Testing and verification](docs/guide/testing.md) | fuel, loot, radio, lanes, routing, 517 E2E checks, media checks |
 | [Source map](docs/guide/source-map.md) | every game, tool, test and docs path |
 | [Music credits](MUSIC.md) | all eighteen tracks, artists, durations, licence note |
 
@@ -155,12 +155,12 @@ node --test test/loot.test.mjs      # 4 tests
 node --test test/radio.test.mjs     # 5 tests
 node --test test/lanes.test.mjs     # 7 tests
 node --test test/routing.test.mjs   # 8 tests
-node tools/test-npc-loot.mjs        # 501 end-to-end checks
+node tools/test-npc-loot.mjs        # 517 end-to-end checks
 MAKEFUN_OUTPUT_DIR=out node main.ts --check
 ```
 
 The last run passed all checks: 27/27 unit tests (3 fuel, 4 loot, 5 radio, 7
-lanes, 8 routing), 501/501 E2E checks and `check PASS` for the entry caps.
+lanes, 8 routing), 517/517 E2E checks and `check PASS` for the entry caps.
 The exact commands, the thirty-nine E2E groups and the media dimensions are in
 [testing](docs/guide/testing.md). Build and capture instructions are in
 [building](docs/guide/building.md).

@@ -14,7 +14,7 @@ const TAU = Math.PI * 2;
 
 const CORNER = 17.4;
 export const PANIC_RADIUS = 14;
-const FLEE_SPEED = 1.6;
+export const FLEE_SPEED = 1.6;
 const ARMED_JACKET = 0x6b1e29;
 const ARMED_CHANCE = 0.15;
 const ARMED_DRAW_SECONDS = 0.9;
@@ -133,6 +133,9 @@ export function spawnPed(traffic, { x, z, yaw = 0, mode = 'loop', target = null,
     mallLevel: 0,
     floorY: null,
     riding: null,
+    fleeDown: false,
+    fleePath: null,
+    fleePathIndex: 0,
     mode: guard ? 'guard' : mode,
     target: target ?? { x, z },
     anchor: anchor ?? { x, z },
@@ -367,11 +370,28 @@ export function pickBeachTarget(traffic, ped) {
 }
 
 /**
+ * True when a walker can cross the straight line between two points without
+ * touching a collider. Social life uses it to validate a wander step and to
+ * send a social pedestrian back to its spot anchor in a direct line.
+ */
+export function walkLineClear(world, fromX, fromZ, toX, toZ, radius = 0.36) {
+  const distance = Math.hypot(toX - fromX, toZ - fromZ);
+  const steps = Math.max(2, Math.ceil(distance / 0.3));
+  for (let step = 1; step <= steps; step += 1) {
+    const t = step / steps;
+    if (world.collides(fromX + (toX - fromX) * t, fromZ + (toZ - fromZ) * t, radius)) return false;
+  }
+  return true;
+}
+
+/**
  * Re-roll a walker that has been wedged for over a second: a beach walker
  * picks a clear patch of sand, a crosser finishes the crossing, a shopper
- * skips the waypoint it cannot reach, and loop/idle walkers aim for the
- * nearest clear corner of their block. Only a far-away walker with no clear
- * corner is recycled, so a watched pedestrian never pops.
+ * skips the waypoint it cannot reach, a social walker goes back to its spot
+ * anchor in a clear straight line (despawning when the anchor is blocked),
+ * and loop/idle walkers aim for the nearest clear corner of their block. Only
+ * a far-away walker with no clear corner is recycled, so a watched pedestrian
+ * never pops.
  */
 export function recoverPed(traffic, ped) {
   if (ped.mode === 'beach') {
@@ -389,6 +409,20 @@ export function recoverPed(traffic, ped) {
   if (ped.mode === 'mall') {
     ped.routeIndex = Math.min((ped.routeIndex ?? 0) + 1, (ped.route?.length ?? 1));
     if (ped.route && ped.routeIndex < ped.route.length) ped.target = { ...ped.route[ped.routeIndex] };
+    return;
+  }
+  if (ped.mode === 'social') {
+    const spot = ped.social?.spot;
+    if (!spot
+      || traffic.world.collides(spot.x, spot.z, 0.3)
+      || !traffic.world.onBlock(spot.x, spot.z)
+      || !walkLineClear(traffic.world, ped.x, ped.z, spot.x, spot.z)) {
+      traffic.despawnPed(ped);
+      return;
+    }
+    if (ped.social) ped.social.wander = null;
+    ped.target = { x: spot.x, z: spot.z };
+    ped.pause = 0;
     return;
   }
   // loop and idle: aim at the nearest clear corner of the current block.
@@ -434,7 +468,13 @@ export function updatePeds(traffic, dt, elapsed) {
       traffic.updateArmedPed(ped, dt);
       continue;
     }
-    if (ped.fleeTimer > 0) {
+    if (ped.fleeTimer > 0 || ped.fleeDown === true) {
+      // A shopper that panics upstairs runs the ring corridor to the down
+      // escalator and rides it down instead of crossing the atrium void.
+      if (ped.mode === 'mall' && traffic.mallLife?.fleeUpstairs?.(ped, dt)) {
+        ped.fleeTimer = Math.max(0, ped.fleeTimer - dt);
+        continue;
+      }
       traffic.releasePedSeat(ped);
       ped.fleeTimer -= dt;
       const dx = ped.x - ped.fleeFromX;
@@ -497,7 +537,7 @@ export function updatePeds(traffic, dt, elapsed) {
     const wedged = ped.blockedStep === true || (ped.pause <= 0 && ped.targetUnreachable === true);
     if (moving && !wedged) {
       ped.blockedTime = 0;
-    } else if (wedged && !ped.sitting && ped.mode !== 'social'
+    } else if (wedged && !ped.sitting
       && ped.mode !== 'guard' && ped.mode !== 'mall'
       && !(ped.armed && (ped.hostile || ped.hostileDraw > 0))) {
       ped.blockedTime += dt;

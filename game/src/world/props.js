@@ -308,7 +308,10 @@ export function buildStreetBenches(world) {
 
     const seats = [];
     for (const side of [-1, 1]) {
-      const seatAt = at(side * 0.45, 0);
+      // Seats sit 0.95 m in front of the anchor, on the front edge of the
+      // seat box: clear of the bench collider (0.34 m half-depth plus the
+      // 0.46 m player radius) so a player who stands up can walk away.
+      const seatAt = at(side * 0.45, 0.95);
       const seat = {
         x: seatAt.x,
         z: seatAt.z,

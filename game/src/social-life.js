@@ -10,6 +10,7 @@ import * as THREE from '../vendor/three.module.js';
 import { CLOCK_MINUTES_PER_SECOND } from './config.js';
 import { makeRng } from './random.js';
 import { SOCIAL_SPOTS } from './social-spots.js';
+import { walkLineClear } from './traffic-peds.js';
 
 const TAU = Math.PI * 2;
 const damp = THREE.MathUtils.damp;
@@ -90,9 +91,11 @@ export class SocialLife {
 
   fillSpot(spot) {
     const bench = spot.kind === 'bench' ? this.benchFor(spot) : null;
+    const seats = bench ? bench.seats.filter((entry) => !entry.occupant) : [];
     const occupants = [];
     for (let i = 0; i < spot.size; i += 1) {
-      const place = this.placement(spot, i);
+      const seat = seats[i];
+      const place = seat ? { x: seat.x, z: seat.z, yaw: spot.facing } : this.placement(spot, i);
       // Ring and row members stand away from the anchor, so each derived spot
       // gets its own collider check and is simply skipped when it does not fit.
       if (this.world.collides(place.x, place.z, 0.25)) continue;
@@ -119,7 +122,7 @@ export class SocialLife {
     spot.occupants = occupants;
   }
 
-  /** Where occupant `index` stands: a ring for chat, a row for smoke, the anchor for a bench. */
+  /** Where occupant `index` stands: a ring for chat, a row for smoke, the anchor for a bench without a free seat. */
   placement(spot, index) {
     if (spot.kind === 'chat') {
       const angle = (index / Math.max(1, spot.size)) * TAU;
@@ -152,22 +155,26 @@ export class SocialLife {
   }
 
   standPed(ped) {
-    this.traffic.releasePedSeat(ped);
     const spot = ped.social?.spot;
+    this.traffic.releasePedSeat(ped);
     if (!spot) return;
-    // Step clear of the seat's collider, then wander one step away before
-    // settling back onto the bench.
-    ped.x = spot.x;
-    ped.z = spot.z;
+    // Stand up where the ped sat: never snap it back to the anchor. Then
+    // pick a wander step whose straight line from the seat (and back) is
+    // clear, so a sitter beside a bench never wedges behind its collider.
     ped.y = this.world.groundHeightAt(ped.x, ped.z);
-    const angle = this.rng.range(0, TAU);
-    const reach = this.rng.range(1.2, 2.4);
-    const x = spot.x + Math.cos(angle) * reach;
-    const z = spot.z + Math.sin(angle) * reach;
-    const clear = !this.world.collides(x, z, 0.4) && this.world.onBlock(x, z);
-    ped.social.wander = clear ? { x, z } : null;
-    ped.target = clear ? { x, z } : { x: spot.x, z: spot.z };
-    ped.pause = clear ? 0 : this.rng.range(1.5, 3);
+    let wander = null;
+    for (let attempt = 0; attempt < 12 && !wander; attempt += 1) {
+      const angle = this.rng.range(0, TAU);
+      const reach = this.rng.range(1.2, 2.4);
+      const x = spot.x + Math.cos(angle) * reach;
+      const z = spot.z + Math.sin(angle) * reach;
+      if (this.world.collides(x, z, 0.4) || !this.world.onBlock(x, z)) continue;
+      if (!walkLineClear(this.world, ped.x, ped.z, x, z)) continue;
+      wander = { x, z };
+    }
+    ped.social.wander = wander;
+    ped.target = wander ? { x: wander.x, z: wander.z } : { x: spot.x, z: spot.z };
+    ped.pause = wander ? 0 : this.rng.range(1.5, 3);
     ped.motion = 0;
     this.traffic.crowd.write(ped);
   }
@@ -231,8 +238,35 @@ export class SocialLife {
         ped.motion = damp(ped.motion, 1, 8, dt);
         return true;
       }
+      ped.motion = damp(ped.motion, 0, 9, dt);
       social.wander = null;
       ped.pause = this.rng.range(1.5, 3.5);
+      return false;
+    }
+
+    // Bench sitters walk to their own seat point before sitting, so seating
+    // never snaps them sideways across the seat.
+    if (social.role === 'bench') {
+      const bench = this.benchFor(spot);
+      const seat = bench ? bench.seats.find((entry) => !entry.occupant) : null;
+      if (!seat) {
+        ped.yaw = spot.facing;
+        ped.motion = damp(ped.motion, 0, 9, dt);
+        return false;
+      }
+      if (Math.hypot(seat.x - ped.x, seat.z - ped.z) > 0.2) {
+        if (!ped.target || ped.target.x !== seat.x || ped.target.z !== seat.z) {
+          ped.target = { x: seat.x, z: seat.z };
+        }
+        const moving = this.traffic.walkToward(ped, Math.max(0.6, ped.speed * WALK_SPEED), dt);
+        ped.motion = damp(ped.motion, moving ? 1 : 0, moving ? 8 : 9, dt);
+        return moving;
+      }
+      if (this.seatAt(ped, seat)) {
+        this.traffic.crowd.write(ped);
+        return false;
+      }
+      ped.motion = damp(ped.motion, 0, 9, dt);
       return false;
     }
 
@@ -241,20 +275,8 @@ export class SocialLife {
     if (Math.hypot(dx, dz) > ANCHOR_REACH) {
       ped.target = { x: spot.x, z: spot.z };
       const moving = this.traffic.walkToward(ped, Math.max(0.6, ped.speed * WALK_SPEED), dt);
-      if (moving) ped.motion = damp(ped.motion, 1, 8, dt);
+      ped.motion = damp(ped.motion, moving ? 1 : 0, moving ? 8 : 9, dt);
       return moving;
-    }
-
-    if (social.role === 'bench') {
-      const bench = this.benchFor(spot);
-      const seat = bench ? bench.seats.find((entry) => !entry.occupant) : null;
-      if (seat && this.seatAt(ped, seat)) {
-        this.traffic.crowd.write(ped);
-        return false;
-      }
-      ped.yaw = spot.facing;
-      ped.motion = damp(ped.motion, 0, 9, dt);
-      return false;
     }
 
     if (social.role === 'chat') {

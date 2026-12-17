@@ -473,6 +473,10 @@ class Game {
     this.traffic.seedAmbient(this.player, { spawnBeach });
     this.mallLife?.reset();
     this.socialLife?.reset();
+    // The refill loop only fills spots 30-140 m from the player, so the spots
+    // around the spawn and the doors are staged on every live reset, the same
+    // way the shots stage them.
+    this.socialLife?.settle();
     this.robbery?.reset();
     this.parking?.reset(this.environment.minutes);
     this.gasStation?.reset();

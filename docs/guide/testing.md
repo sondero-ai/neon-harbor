@@ -14,7 +14,7 @@ node --test test/loot.test.mjs     # 4 tests
 node --test test/radio.test.mjs    # 5 tests
 node --test test/lanes.test.mjs    # 7 tests
 node --test test/routing.test.mjs  # 8 tests
-node tools/test-npc-loot.mjs       # 501 E2E checks
+node tools/test-npc-loot.mjs       # 517 E2E checks
 MAKEFUN_OUTPUT_DIR=out node main.ts --check
 ```
 
@@ -57,7 +57,7 @@ cross road, that no maneuver ever targets an off-map lane, the Bezier entry
 and exit points on the two lane lines, the polyline sample count, and the
 quadrant the arc stays inside. No browser.
 
-### End to end (`tools/test-npc-loot.mjs`, 501 checks)
+### End to end (`tools/test-npc-loot.mjs`, 517 checks)
 
 The harness serves `game/`, launches headless Chrome, drives the frozen
 `?shot=` scenes (`street`, `blockade`, `pier`, `mall-interior` and `station`)
@@ -65,7 +65,7 @@ through `window.__neon`, and prints one `ok`/`not ok` line per check. The
 thirty-nine groups live in `tools/e2e/groups/` (eleven modules); the runner in
 `tools/test-npc-loot.mjs` only serves the pages, evaluates each group and
 reports; `--only "<text>"` runs the groups whose name contains the text. The
-last run printed `PASS: all checks passed` with 501 `ok` lines. The
+last run printed `PASS: all checks passed` with 517 `ok` lines. The
 thirty-nine groups are:
 
 1. **pedestrians** — chest hitbox, damage and death, the fall state, corpse
@@ -167,9 +167,10 @@ thirty-nine groups are:
     `(-100, ±10)`, nozzles at `(-100, ±8)`, clear pads, the ENTER/EXIT
     decals, a docking car landing on the pad line within 8 cm and 0.02 rad
     with zero pitch/roll and no pose fallback, clear approach/exit paths and
-    legs for every divertible type, a jammed car that is not popped in view
-    and recycles once the player is far, an outer-lane car diverting and
-    rejoining at `x = -86.0`, and an inner-lane car driving past.
+    legs for every divertible type, a jammed car held past the 20 s station
+    failure timer that retries its approach instead of popping in view and
+    recycles once the player is far, an outer-lane car diverting and rejoining
+    at `x = -86.0`, and an inner-lane car driving past.
 30a. **every divertible type settles on both pads** — the sedan, taxi, sports
     and muscle each dock naturally on pad 0 and pad 1; the van and pickup
     never divert.
@@ -186,25 +187,35 @@ thirty-nine groups are:
     social pedestrians stage, the QA state reports the social counts, the
     crowd has a cigarette instanced part, a street bench is occupied through
     `world.seats`, a smoker puffs, chat partners face each other, panic frees
-    the bench, and a restored budget refills a chat spot without overshooting
-    the 64-walker cap.
+    the bench, a restored budget refills a chat spot without overshooting the
+    64-walker cap, every player seat is clear to stand on and a street bench
+    seat can be stood up from and walked away, no bench sits on a walker loop
+    line and a walker walks the loop line straight past one, a bench sitter
+    stands up and sits down without a jump, a wedged social pedestrian
+    returns to a clear anchor or despawns and frees its spot when the anchor
+    is blocked, and a live New Game fills the spots around the spawn.
 33. **the mall has a solid upper floor and two escalators** — the 4.5 m upper
     floor, both runs and their opposite directions, the sight-only slab
-    (ground movement clear, a hall shot hitting the slab), a staff gate at
-    each lower landing that stops the walking player, and an upper seat the
-    player is never offered.
+    (ground movement clear, a hall shot hitting the slab, the slab clipping
+    the camera underneath it, the atrium void staying open), a shot from below
+    hitting the slab rather than an upstairs shopper, a staff gate at each
+    lower landing that stops the walking player, and an upper seat the player
+    is never offered.
 34. **a shopper rides up, walks, and rides down** — a staged shopper boards
     the up run, reaches `y = 4.5` (and the QA state counts the upstairs
     shoppers), walks the ring, rides down and returns to ground level; a
     seated shopper exists; panic frees a mall chair, stops a ride at the
     nearer landing, never resumes the frozen ride, drops a killed rider to a
-    floor and keeps an upstairs panic on the slab.
+    floor, and an upstairs panic runs the ring corridor to the down escalator
+    and rides it to the floor without ever crossing the atrium void.
 35. **cars turn, overtake and yield in the crosswalk** — a car starts and
-    finishes a turn at an intersection into a cross lane, a car blocked by a
-    stopped van changes lane to pass, and an approaching car stops for a
+    finishes a turn at an intersection into a cross lane, a turning car
+    brakes to a stop short of a crosser 10 m ahead in its path, a car blocked
+    by a stopped van changes lane to pass, and an approaching car stops for a
     crosser in its lane instead of hitting it.
 36. **cars never pop inside the camera** — a stuck car 20 m from the player
-    stays in view, and is recycled once the player is far away.
+    stays in view, is recycled once the player is far away, and ambient cars
+    spawn outside the camera frustum.
 
 Audio output itself cannot be heard headless; the radio and volume checks
 assert the player state, the file responses, the sequencer bus and the saved
@@ -215,7 +226,7 @@ settings.
 The last run printed:
 
 ```text
-check PASS: game 102/993 entries, 33.94 MiB/48.00 MiB; screenshots 4/4, largest 182.9 KiB/256.0 KiB; dossier 1.02 MiB/1.50 MiB, text 160.0 KiB/160.0 KiB
+check PASS: game 102/993 entries, 33.95 MiB/48.00 MiB; screenshots 4/4, largest 182.9 KiB/256.0 KiB; dossier 1.02 MiB/1.50 MiB, text 159.9 KiB/160.0 KiB
 ```
 
 The caps are 993 game entries, 48 MiB of game files, 3–4 screenshots at

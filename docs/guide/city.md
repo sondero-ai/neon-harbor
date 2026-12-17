@@ -90,7 +90,10 @@ chairs. About 40% of shopper routes ride up: the shopper walks the ring
 corridor to the up escalator, rides to `y = 4.5`, walks the upper band, takes
 the down run and leaves at ground level. A panic or death mid-ride clears the
 ride, snaps the shopper to the nearer landing's floor and trims the route to
-that floor, so a body never floats mid-shaft. The jewelry register on the
+that floor, so a body never floats mid-shaft. A shopper that panics upstairs
+runs the ring corridor to the down escalator's landing and rides it to the
+ground floor before fleeing on, never cutting across the atrium void, and its
+route resumes from the next ground-floor leg. The jewelry register on the
 west counter starts the one robbery each city reset: three wanted stars, two
 hostile guards, a panicking crowd and a $650–950 cash drop.
 
@@ -199,23 +202,31 @@ with up to **168 pedestrians**:
 **Sidewalk life.** `social-spots.js` anchors eight street benches (two seats
 each, `kind: 'street'`, built in `world/props.js` with a collider and a bin
 beside every second bench) and twelve spots: five chat groups of two or three,
-three smoking corners and four bench groups. `social-life.js` fills the spots
-on reset, refills spots 30–140 m from the player every 0.5 s while the
-sidewalk count is under 64, and despawns social walkers farther than 190 m.
-Chat partners face the group centre; smokers face outward and puff a small
-seeded smoke cloud through `effects.smokePuff(..., { rng })` every 2–4 s; bench
-sitters take one of the two seats and stand again after 20–60 in-game
-minutes. Social pedestrians are ordinary crowd members (mode `social`), so
-they remain shootable, lootable and panic-capable, and panic frees their
-seat. The crowd is drawn through **ten** instanced meshes (eight body parts,
-a shopping bag and a cigarette shown only while a smoker's hand is up).
+three smoking corners and four bench groups. Every bench sits in the
+kerb-side strip of its block — 1.45 m in from the kerb and 1.15 m off the
+walker loop line — so it never blocks the sidewalk loop, and its two seats
+sit 0.95 m in front of the anchor, clear of the bench collider so a player
+can stand up and walk away. `social-life.js` fills the spots on every city
+reset (a live New Game or Continue, as well as the shot staging), refills
+spots 30–140 m from the player every 0.5 s while the sidewalk count is under
+64, and despawns social walkers farther than 190 m. Chat partners face the
+group centre; smokers face outward and puff a small seeded smoke cloud
+through `effects.smokePuff(..., { rng })` every 2–4 s; bench sitters walk to
+their seat before sitting, stand up where they sat, wander one clear step and
+walk back, and sit again after 20–60 in-game minutes. Social pedestrians are
+ordinary crowd members (mode `social`), so they remain shootable, lootable
+and panic-capable, and panic frees their seat. The crowd is drawn through
+**ten** instanced meshes (eight body parts, a shopping bag and a cigarette
+shown only while a smoker's hand is up).
 
 **Pedestrian recovery.** A walker whose step is wedged — a deflected step or
 an unreachable target — accumulates `blockedTime`; after **1.2 s** `recoverPed`
 re-aims it (the next clear corner on its block, a fresh beach target, the next
-mall waypoint, or the spot anchor), so no pedestrian stays frozen against a
-wall or a planter. Paused, seated, social, mall and guard pedestrians and
-armed hostiles are exempt.
+mall waypoint, or the spot anchor in a clear straight line for a social
+walker — a social walker whose anchor or straight line is blocked is
+despawned and its spot freed), so no pedestrian stays frozen against a wall
+or a planter. Paused, seated, mall and guard pedestrians and armed hostiles
+are exempt.
 
 **Smart traffic.** Every road carries **two lanes per direction**, left-hand
 traffic, at offsets **1.8 m** (inner) and **5.0 m** (outer) from the

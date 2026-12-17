@@ -27,6 +27,36 @@ export const groups = [
       }
       check('test 35: a car starts a turn at an intersection', sawTurn,
         JSON.stringify({ mode: turner.ai.mode, x: turner.position.x, z: turner.position.z }));
+
+      // A turning car yields to a crosser in its path: a crosser 10 m ahead
+      // along the car's heading makes the car brake to a stop short of it.
+      let turnCrosser = null;
+      if (sawTurn) {
+        const fx = Math.sin(turner.yaw);
+        const fz = Math.cos(turner.yaw);
+        turnCrosser = traffic.spawnPed({
+          x: turner.position.x + fx * 10, z: turner.position.z + fz * 10,
+          yaw: 0, mode: 'cross', armed: false,
+          target: { x: turner.position.x + fx * 20, z: turner.position.z + fz * 20 },
+        });
+      }
+      let turnStopped = false;
+      let minGap = Infinity;
+      for (let i = 0; i < 40 && turnCrosser && turnCrosser.active && turner.ai.mode === 'turn'; i += 1) {
+        neon.advance(0.05);
+        if (!turnCrosser.active) break;
+        const gap = Math.hypot(turnCrosser.x - turner.position.x, turnCrosser.z - turner.position.z);
+        if (gap > 0.01) minGap = Math.min(minGap, gap);
+        if (turner.speed < 0.6) turnStopped = true;
+      }
+      check('test 35: a turning car yields to a crosser in its path',
+        sawTurn && Boolean(turnCrosser) && turnStopped && minGap > 2.2,
+        JSON.stringify({
+          sawTurn, stopped: turnStopped, minGap, speed: turner.speed,
+          mode: turner.ai.mode, x: turner.position.x, z: turner.position.z,
+        }));
+      if (turnCrosser?.active) traffic.despawnPed(turnCrosser);
+
       for (let i = 0; i < 300 && turner.ai.mode === 'turn'; i += 1) neon.advance(0.1);
       check('test 35: the car finishes in a cross lane',
         turner.ai.axis !== 'x' || turner.ai.line !== 27,
@@ -90,6 +120,31 @@ export const groups = [
       neon.advance(5);
       check('test 36: the same car may be recycled far away', visible.removed === true,
         JSON.stringify({ removed: visible.removed }));
+
+      // Review Focus: ambient spawns land 60-170 m from the player and outside
+      // the camera frustum (with the 12 m view margin), never in view.
+      player.teleport(-63, 27.3, 0, 0);
+      for (const car of [...traffic.cars]) traffic.removeCar(car);
+      traffic.carTarget = 5;
+      const seen = new Set();
+      const inViewSpawns = [];
+      let spawnedCount = 0;
+      for (let i = 0; i < 60 * 25 && spawnedCount < 4; i += 1) {
+        neon.advance(1 / 60);
+        for (const car of traffic.cars) {
+          if (seen.has(car)) continue;
+          seen.add(car);
+          spawnedCount += 1;
+          if (traffic.inViewAt(car.position.x, car.position.z, 12)) {
+            inViewSpawns.push({ x: car.position.x, z: car.position.z });
+          }
+        }
+      }
+      check('test 36: ambient cars spawn outside the camera frustum',
+        spawnedCount >= 4 && inViewSpawns.length === 0,
+        JSON.stringify({ spawnedCount, inViewSpawns }));
+      traffic.carTarget = 0;
+      for (const car of [...traffic.cars]) traffic.removeCar(car);
       return results;
     },
   },
