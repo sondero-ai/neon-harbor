@@ -6,6 +6,7 @@
 
 import {
   laneAt,
+  laneOnMap,
   lanePosition,
   nextRoad,
   roadLines,
@@ -21,28 +22,43 @@ function laneForward(axis, direction) {
     : { x: 0, z: direction };
 }
 
-/**
- * Roll a maneuver at the cross road ahead. `rng` returns [0, 1).
- * 0.00-0.60 straight, 0.60-0.85 near turn, 0.85-1.00 far turn.
- * A turn that would leave the grid falls back to straight.
- */
-export function chooseManeuver(rng, lane, along, crossLine) {
-  const roll = rng();
-  const kind = roll < 0.6 ? 'straight' : roll < 0.85 ? 'near' : 'far';
-  if (kind === 'straight') return { kind, target: lane };
+function turnLane(lane, crossLine, kind) {
   const targetAxis = lane.axis === 'x' ? 'z' : 'x';
   const targetDirection = lane.axis === 'x'
     ? (kind === 'near' ? lane.direction : -lane.direction)
     : (kind === 'near' ? -lane.direction : lane.direction);
-  const target = laneAt(targetAxis, crossLine, targetDirection, lane.offset);
-  // The cross road must be a real road on the other axis, and its lane in the
-  // chosen direction must reach another cross road or the car would leave
-  // the grid.
-  if (!roadLines(target.axis).includes(target.line)) return { kind: 'straight', target: lane };
-  if (nextRoad(target.axis, target.line, target.direction, lane.line) === null) {
-    return { kind: 'straight', target: lane };
+  return laneAt(targetAxis, crossLine, targetDirection, lane.offset);
+}
+
+function turnStaysOnGrid(target, lane) {
+  if (!roadLines(target.axis).includes(target.line)) return false;
+  // The cross road's lane in the chosen direction must reach another cross
+  // road, or the car would leave the grid.
+  if (nextRoad(target.axis, target.line, target.direction, lane.line) === null) return false;
+  return laneOnMap(target.axis, target.line, target.direction, target.offset);
+}
+
+/**
+ * Roll a maneuver at the cross road ahead. `rng` returns [0, 1).
+ * 0.00-0.60 straight, 0.60-0.85 near turn, 0.85-1.00 far turn.
+ * A turn that would leave the grid falls back to the other turn or straight;
+ * at the last cross road a straight roll is forced into a turn.
+ */
+export function chooseManeuver(rng, lane, along, crossLine) {
+  const roll = rng();
+  const preferred = roll < 0.6 ? 'straight' : roll < 0.85 ? 'near' : 'far';
+  const straightStays = nextRoad(lane.axis, lane.line, lane.direction, crossLine) !== null;
+  if (preferred === 'straight' && straightStays) return { kind: 'straight', target: lane };
+  if (preferred !== 'straight') {
+    const target = turnLane(lane, crossLine, preferred);
+    if (turnStaysOnGrid(target, lane)) return { kind: preferred, target };
   }
-  return { kind, target };
+  for (const kind of ['near', 'far']) {
+    if (kind === preferred) continue;
+    const target = turnLane(lane, crossLine, kind);
+    if (turnStaysOnGrid(target, lane)) return { kind, target };
+  }
+  return { kind: 'straight', target: lane };
 }
 
 /** Point where the approaching lane reaches the turn, `entry` m before the cross road. */

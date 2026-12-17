@@ -594,7 +594,7 @@ class Game {
       if (this.down) {
         this.down.timer -= dt;
         this.player.update(dt, input);
-        this.traffic.update(dt, this.simTime);
+        this.traffic.update(dt, this.simTime, this.camera);
         this.police.update(dt, this.simTime);
         this.player.wanted = this.police.wanted;
         this.vehicles.update(dt, this.simTime);
@@ -640,7 +640,7 @@ class Game {
         }
         this.mallLife.update(dt, this.environment.minutes);
         this.socialLife.update(dt, this.player);
-        this.traffic.update(dt, this.simTime);
+        this.traffic.update(dt, this.simTime, this.camera);
         this.parking.update(dt, this.environment.minutes);
         this.robbery.update(dt);
         this.police.update(dt, this.simTime);

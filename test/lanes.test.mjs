@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ROADS_X, ROADS_Z } from '../game/src/config.js';
 import {
-  LANE_INNER, LANE_OUTER, adjacentOffset, laneAt, lanePosition, laneYaw, nextRoad,
+  LANE_INNER, LANE_OUTER, adjacentOffset, laneAt, laneOnMap, lanePosition, laneYaw, nextRoad,
 } from '../game/src/traffic-lanes.js';
 
 test('lane offsets are pinned', () => {
@@ -39,4 +39,15 @@ test('nextRoad finds the next intersection in the travel direction', () => {
 
 test('laneAt builds the lane object', () => {
   assert.deepEqual(laneAt('x', 27, 1, LANE_OUTER), { axis: 'x', line: 27, direction: 1, offset: 5 });
+});
+
+test('edge lanes that overhang the world bounds are off the map', () => {
+  assert.equal(laneOnMap('x', 243, 1, LANE_OUTER), false);
+  assert.equal(laneOnMap('x', -243, -1, LANE_OUTER), false);
+  assert.equal(laneOnMap('z', 351, -1, LANE_OUTER), false);
+  assert.equal(laneOnMap('x', 243, 1, LANE_INNER), true);
+  assert.equal(laneOnMap('x', -243, -1, LANE_INNER), true);
+  assert.equal(laneOnMap('z', 351, -1, LANE_INNER), true);
+  assert.equal(laneOnMap('z', -135, 1, LANE_OUTER), true);
+  assert.equal(laneOnMap('x', 27, 1, LANE_OUTER), true);
 });

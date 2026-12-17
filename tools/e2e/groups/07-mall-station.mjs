@@ -305,7 +305,7 @@ export const groups = [
       const passing = traffic.spawnLaneCar('pickup', 'z', 1, -81, -30, 11, { fuel: 1 });
       neon.advance(6);
       check('test 27: an unflagged car passes the station',
-        passing.ai.mode === 'drive' && passing.position.z > -6 && Math.abs(passing.position.x + 84.2) < 1.5,
+        passing.ai.mode === 'drive' && passing.position.z > -6 && Math.abs(passing.position.x + 86.0) < 1.5,
         JSON.stringify({ mode: passing.ai.mode, x: passing.position.x, z: passing.position.z }));
 
       // Fill both pumps, then a third flagged car must keep rolling.
@@ -337,7 +337,7 @@ export const groups = [
         if (second.fuel > 0.9) secondPumped = true;
         let stalled = false;
         for (const car of entryCars) {
-          const distance = Math.hypot(car.position.x + 84.2, car.position.z + 18);
+          const distance = Math.hypot(car.position.x + 86.0, car.position.z + 18);
           if (distance < 12 && Math.abs(car.speed) < 0.3) stalled = true;
         }
         entryStall = stalled ? entryStall + 0.5 : 0;

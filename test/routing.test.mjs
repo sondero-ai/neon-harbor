@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ROADS_X, ROADS_Z } from '../game/src/config.js';
-import { LANE_INNER, LANE_OUTER, laneAt } from '../game/src/traffic-lanes.js';
+import { LANE_INNER, LANE_OUTER, laneAt, laneOnMap } from '../game/src/traffic-lanes.js';
 import {
   buildTurnPolyline, chooseManeuver, turnEntryPoint, turnExitPoint,
 } from '../game/src/traffic-routing.js';
@@ -68,5 +68,34 @@ test('the turn polyline stays in the intersection quadrant', () => {
   for (const point of path) {
     assert.ok(point.x >= -94.5 && point.x <= -84.5, `x ${point.x}`);
     assert.ok(point.z >= -40.5 && point.z <= -30.5, `z ${point.z}`);
+  }
+});
+
+test('the last intersection forces a turn instead of leaving the grid', () => {
+  // At the last cross road eastbound, a straight roll has nowhere to go.
+  const lane = laneAt('x', 27, 1, LANE_OUTER);
+  const maneuver = chooseManeuver(straight, lane, 320, 351);
+  assert.notEqual(maneuver.kind, 'straight');
+  assert.equal(maneuver.target.axis, 'z');
+  assert.equal(maneuver.target.line, 351);
+});
+
+test('no maneuver ever targets a lane that overhangs the map edge', () => {
+  for (const axis of ['x', 'z']) {
+    for (const line of axis === 'x' ? ROADS_Z : ROADS_X) {
+      for (const direction of [-1, 1]) {
+        for (const offset of [LANE_INNER, LANE_OUTER]) {
+          for (const crossLine of axis === 'x' ? ROADS_X : ROADS_Z) {
+            const candidate = laneAt(axis, line, direction, offset);
+            for (const roll of [straight, near, far]) {
+              const m = chooseManeuver(roll, candidate, crossLine - direction * 15, crossLine);
+              if (m.kind === 'straight') continue;
+              assert.ok(laneOnMap(m.target.axis, m.target.line, m.target.direction, m.target.offset),
+                JSON.stringify({ lane: candidate, target: m.target }));
+            }
+          }
+        }
+      }
+    }
   }
 });

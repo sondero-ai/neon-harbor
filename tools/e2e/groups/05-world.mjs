@@ -536,8 +536,9 @@ export const groups = [
         );
 
         // A car already off the grid (old build, or pushed onto the sand) is
-        // removed on the next traffic tick instead of queueing at a phantom
-        // signal.
+        // recycled when it is out of view, or rehomed onto the nearest clear
+        // lane instead of queueing at a phantom signal; it never stays on the
+        // beach and never vanishes inside the camera.
         traffic.reset({ spawnBeach: false });
         const stray = traffic.spawnLaneCar('sedan', 'z', 1, -189, 0, 10);
         check(
@@ -546,10 +547,14 @@ export const groups = [
           'stray did not spawn',
         );
         traffic.updateCars(0.016, 0, player);
+        const gone = Boolean(stray) && (!traffic.cars.includes(stray) || stray.removed === true);
+        const rehomed = Boolean(stray) && !stray.removed && traffic.cars.includes(stray)
+          && ROADS_X.includes(stray.ai.line) && stray.position.x >= -142
+          && stray.ai.mode === 'drive';
         check(
-          'test 20: the off-grid car is removed by updateCars',
-          Boolean(stray) && (!traffic.cars.includes(stray) || stray.removed === true),
-          stray ? `still listed=${traffic.cars.includes(stray)} removed=${stray.removed}` : 'stray missing',
+          'test 20: the off-grid car is recycled or rehomed onto the road grid',
+          gone || rehomed,
+          stray ? `listed=${traffic.cars.includes(stray)} removed=${stray.removed} line=${stray.ai.line} x=${stray.position.x.toFixed(1)}` : 'stray missing',
         );
       } finally {
         rng.chance = saved.chance;

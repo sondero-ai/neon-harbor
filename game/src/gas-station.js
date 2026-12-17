@@ -526,6 +526,21 @@ export class GasStation {
   }
 
   /**
+   * True when a low-fuel car is approaching the forecourt entrance beside
+   * this cross road: the lane AI keeps it straight through the junction so a
+   * turn roll cannot steer it away from the pumps it was about to enter.
+   */
+  canDivertAhead(car, ai, cross) {
+    if (!car || !ai) return false;
+    if (ai.axis !== 'z' || ai.line !== -81 || ai.direction !== 1) return false;
+    if (!DIVERTIBLE_TYPES.has(car.type)) return false;
+    if (car.fuel >= 0.35) return false;
+    if (cross !== -27) return false;
+    if (ai.stationCooldown > 0) return false;
+    return this.slots.some((entry) => !entry.car && this.padClear(entry));
+  }
+
+  /**
    * A northbound car on the adjacent lane with a low tank pulls in when the
    * station is on its left, a slot is free and its cooldown has run out.
    * With both pumps busy it keeps driving and waits out a cooldown.
@@ -681,22 +696,16 @@ export class GasStation {
 
     if (moved / Math.max(dt, 1e-6) < 0.4) ai.stuckTime += dt;
     else ai.stuckTime = 0;
-    if (ai.stuckTime > 12) {
+    if (ai.stuckTime > 20) {
       // Never pop a car the player can see. Retry the manoeuvre; only recycle
-      // a failure that is far away and outside the camera frustum. Until
-      // traffic.canRecycle (Task 10) exists, a local 80 m guard stands in for
-      // the shared view test.
+      // a failure that is outside the camera frustum and well away.
       ai.stuckTime = 0;
       ai.mode = 'pullin';
       station.index = 0;
       station.waypoints = this.approachFor(slot);
       station.lastX = car.position.x;
       station.lastZ = car.position.z;
-      const player = this.traffic?.player;
-      const canRecycle = typeof this.traffic?.canRecycle === 'function'
-        ? this.traffic.canRecycle(car) === true
-        : !player || Math.hypot(car.position.x - player.position.x, car.position.z - player.position.z) > 80;
-      if (canRecycle) {
+      if (this.traffic?.canRecycle?.(car) === true) {
         this.releaseCar(car);
         this.traffic.removeCar(car);
       }

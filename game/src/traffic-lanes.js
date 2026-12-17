@@ -1,8 +1,12 @@
-import { ROADS_X, ROADS_Z } from './config.js';
+import { ROADS_X, ROADS_Z, WORLD } from './config.js';
 
 export const LANE_INNER = 1.8;
 export const LANE_OUTER = 5.0;
 export const LANE_OFFSETS = [LANE_INNER, LANE_OUTER];
+
+// Widest AI body half-width plus the collision probe radius: a lane centre
+// closer than this to a world bound cannot be driven by a car.
+const LANE_EDGE_CLEARANCE = 1.15;
 
 export function lanePosition(axis, line, direction, offset, along) {
   return axis === 'x'
@@ -21,6 +25,22 @@ export function laneAt(axis, line, direction, offset) {
 
 export function adjacentOffset(offset) {
   return offset === LANE_INNER ? LANE_OUTER : LANE_INNER;
+}
+
+/**
+ * True when a lane centre sits far enough inside the world bounds (and the
+ * city's west wall) for a car body to drive it. The outer lane on the edge
+ * roads would otherwise overhang the world bounds and wedge the car.
+ */
+export function laneOnMap(axis, line, direction, offset) {
+  const lateral = axis === 'x' ? line + direction * offset : line - direction * offset;
+  if (axis === 'x') {
+    return lateral > WORLD.bounds.minZ + LANE_EDGE_CLEARANCE
+      && lateral < WORLD.bounds.maxZ - LANE_EDGE_CLEARANCE;
+  }
+  return lateral > WORLD.cityMinX + LANE_EDGE_CLEARANCE
+    && lateral > WORLD.bounds.minX + LANE_EDGE_CLEARANCE
+    && lateral < WORLD.bounds.maxX - LANE_EDGE_CLEARANCE;
 }
 
 export function roadLines(axis) {
