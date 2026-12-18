@@ -3,6 +3,7 @@
 // lean, idle breath and jump tuck make her read at screenshot distance.
 
 import * as THREE from '../vendor/three.module.js';
+import { mergeGeometries } from './geo.js';
 
 const damp = THREE.MathUtils.damp;
 const clamp = THREE.MathUtils.clamp;
@@ -22,6 +23,27 @@ function box(width, height, depth, mat, x = 0, y = 0, z = 0) {
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
+}
+
+// One hand: palm, four slightly curled fingers and a thumb on the inner side,
+// built around the origin so the elbow pivot places it at the wrist.
+function handGeometry(side) {
+  const parts = [{ geometry: new THREE.BoxGeometry(0.072, 0.08, 0.045) }];
+  for (const x of [-0.0255, -0.0085, 0.0085, 0.0255]) {
+    const matrix = new THREE.Matrix4()
+      .makeTranslation(x, -0.07, 0.004)
+      .multiply(new THREE.Matrix4().makeTranslation(0, 0.03, 0))
+      .multiply(new THREE.Matrix4().makeRotationX(-0.25))
+      .multiply(new THREE.Matrix4().makeTranslation(0, -0.03, 0));
+    parts.push({ geometry: new THREE.BoxGeometry(0.015, 0.06, 0.02), matrix });
+  }
+  const thumbMatrix = new THREE.Matrix4()
+    .makeTranslation(side * -0.045, -0.012, 0.012)
+    .multiply(new THREE.Matrix4().makeRotationZ(side * 0.6));
+  parts.push({ geometry: new THREE.BoxGeometry(0.02, 0.045, 0.022), matrix: thumbMatrix });
+  const geometry = mergeGeometries(parts);
+  geometry.computeBoundingBox();
+  return geometry;
 }
 
 export class Humanoid {
@@ -94,14 +116,57 @@ export class Humanoid {
     neck.position.y = -0.02;
     neck.castShadow = true;
     this.head.add(neck);
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.175, 14, 11), skin);
-    skull.scale.set(0.94, 1.06, 0.92);
-    skull.position.y = 0.12;
+    // Skull, ears, nose and lids in one merged mesh, baked in head-local
+    // coordinates so the head group still moves it as a single piece.
+    const skullGeometry = mergeGeometries([
+      {
+        geometry: new THREE.SphereGeometry(0.175, 14, 11),
+        matrix: new THREE.Matrix4().compose(
+          new THREE.Vector3(0, 0.12, 0),
+          new THREE.Quaternion(),
+          new THREE.Vector3(0.94, 1.06, 0.92),
+        ),
+      },
+      { geometry: new THREE.SphereGeometry(0.035, 6, 4), matrix: new THREE.Matrix4().makeTranslation(-0.168, 0.12, -0.01) },
+      { geometry: new THREE.SphereGeometry(0.035, 6, 4), matrix: new THREE.Matrix4().makeTranslation(0.168, 0.12, -0.01) },
+      { geometry: new THREE.BoxGeometry(0.036, 0.05, 0.055), matrix: new THREE.Matrix4().makeTranslation(0, 0.125, 0.168) },
+      { geometry: new THREE.BoxGeometry(0.06, 0.014, 0.014), matrix: new THREE.Matrix4().makeTranslation(-0.062, 0.19, 0.15) },
+      { geometry: new THREE.BoxGeometry(0.06, 0.014, 0.014), matrix: new THREE.Matrix4().makeTranslation(0.062, 0.19, 0.15) },
+    ]);
+    skullGeometry.computeBoundingBox();
+    const skull = new THREE.Mesh(skullGeometry, skin);
+    skull.name = 'rae-skull';
     skull.castShadow = true;
     this.head.add(skull);
-    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.183, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), hair);
+
+    // The face: eye whites and pupils, brows and the mouth line, one
+    // vertex-coloured mesh in head-local coordinates.
+    const faceGeometry = mergeGeometries([
+      { geometry: new THREE.BoxGeometry(0.055, 0.04, 0.02), matrix: new THREE.Matrix4().makeTranslation(-0.062, 0.165, 0.148), color: 0xf1e9dc },
+      { geometry: new THREE.BoxGeometry(0.055, 0.04, 0.02), matrix: new THREE.Matrix4().makeTranslation(0.062, 0.165, 0.148), color: 0xf1e9dc },
+      { geometry: new THREE.BoxGeometry(0.024, 0.028, 0.012), matrix: new THREE.Matrix4().makeTranslation(-0.062, 0.163, 0.16), color: 0x1a1420 },
+      { geometry: new THREE.BoxGeometry(0.024, 0.028, 0.012), matrix: new THREE.Matrix4().makeTranslation(0.062, 0.163, 0.16), color: 0x1a1420 },
+      {
+        geometry: new THREE.BoxGeometry(0.07, 0.016, 0.016),
+        matrix: new THREE.Matrix4().makeTranslation(-0.062, 0.203, 0.15).multiply(new THREE.Matrix4().makeRotationZ(-0.12)),
+        color: 0x1d171f,
+      },
+      {
+        geometry: new THREE.BoxGeometry(0.07, 0.016, 0.016),
+        matrix: new THREE.Matrix4().makeTranslation(0.062, 0.203, 0.15).multiply(new THREE.Matrix4().makeRotationZ(0.12)),
+        color: 0x1d171f,
+      },
+      { geometry: new THREE.BoxGeometry(0.085, 0.018, 0.014), matrix: new THREE.Matrix4().makeTranslation(0, 0.075, 0.15), color: 0x7c3a3f },
+    ]);
+    faceGeometry.computeBoundingBox();
+    this.face = new THREE.Mesh(faceGeometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }));
+    this.face.castShadow = true;
+    this.head.add(this.face);
+
+    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.183, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.36), hair);
     hairCap.scale.set(1.0, 1.07, 0.98);
     hairCap.position.set(0, 0.155, -0.015);
+    hairCap.name = 'rae-hair';
     hairCap.castShadow = true;
     this.head.add(hairCap);
     const bun = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), hair);
@@ -115,17 +180,17 @@ export class Humanoid {
     ponytail.rotation.z = 0.18;
     ponytail.castShadow = true;
     this.head.add(ponytail);
-    const visor = box(0.255, 0.055, 0.035, dark, 0, 0.135, 0.148);
-    visor.rotation.x = -0.04;
+    const visor = box(0.255, 0.055, 0.035, dark, 0, 0.252, 0.128);
+    visor.rotation.x = -0.35;
+    visor.name = 'rae-visor';
     this.head.add(visor);
-    const visorShine = box(0.09, 0.018, 0.004, teal, -0.045, 0.144, 0.168);
+    const visorShine = box(0.09, 0.018, 0.004, teal, -0.045, 0.268, 0.136);
+    visorShine.rotation.x = -0.35;
     this.head.add(visorShine);
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), skin);
-    ear.position.set(0.165, 0.11, -0.01);
-    this.head.add(ear);
 
     // Arms.
     this.arms = {};
+    this.hands = {};
     for (const side of [-1, 1]) {
       const shoulderPivot = new THREE.Group();
       shoulderPivot.position.set(side * 0.305, 0.53, 0);
@@ -139,11 +204,11 @@ export class Humanoid {
       elbowPivot.add(forearm);
       const cuff = box(0.125, 0.05, 0.135, teal, 0, -0.3, 0);
       elbowPivot.add(cuff);
-      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.062, 6, 5), skin);
-      hand.scale.set(0.8, 1.05, 0.72);
-      hand.position.set(0, -0.365, 0.015);
+      const hand = new THREE.Mesh(handGeometry(side), skin);
+      hand.position.set(0, -0.375, 0.015);
       hand.castShadow = true;
       elbowPivot.add(hand);
+      this.hands[side === -1 ? 'left' : 'right'] = hand;
       this.arms[side === -1 ? 'left' : 'right'] = { shoulderPivot, elbowPivot };
     }
 

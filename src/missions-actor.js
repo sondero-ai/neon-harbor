@@ -3,6 +3,7 @@
 // crates and props. The class owns its own `this`; the scene is passed in.
 
 import * as THREE from '../vendor/three.module.js';
+import { mergeGeometries } from './geo.js';
 
 export const distance2 = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 
@@ -13,6 +14,7 @@ export function buildThugMaterials() {
     jackets,
     pants: new THREE.MeshStandardMaterial({ color: 0x17151f, roughness: 0.9 }),
     shirt: new THREE.MeshStandardMaterial({ color: 0x463b3c, roughness: 0.86 }),
+    limbs: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86 }),
     skin: [0x9c6a50, 0xb87a60, 0x8a5a44, 0x6f4838].map((color) =>
       new THREE.MeshStandardMaterial({ color, roughness: 0.82 })),
     hair: new THREE.MeshStandardMaterial({ color: 0x19141a, roughness: 0.92 }),
@@ -123,6 +125,7 @@ export class Thug {
   build(materials) {
     const jacket = materials.jackets[this.index % materials.jackets.length];
     const skin = materials.skin[this.index % materials.skin.length];
+    const skinColor = skin.color.getHex();
     this.materials = materials;
     const root = this.group;
     addBox(root, 0.38, 0.18, 0.24, materials.pants, 0, 0.92, 0);
@@ -141,16 +144,41 @@ export class Thug {
     const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.12, 7), skin);
     neck.position.y = -0.02;
     this.head.add(neck);
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.165, 12, 9), skin);
-    skull.scale.set(0.93, 1.05, 0.92);
-    skull.position.y = 0.12;
-    skull.castShadow = true;
-    this.head.add(skull);
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.58), materials.hair);
+    // Skull, ears and nose in one mesh, baked in head-mesh-local coordinates
+    // so the head still reads as a single piece above the neck.
+    const headGeometry = mergeGeometries([
+      { geometry: new THREE.SphereGeometry(0.165, 12, 9), matrix: new THREE.Matrix4().makeScale(0.93, 1.05, 0.92) },
+      { geometry: new THREE.SphereGeometry(0.03, 5, 4), matrix: new THREE.Matrix4().makeTranslation(-0.18, 0, 0) },
+      { geometry: new THREE.SphereGeometry(0.03, 5, 4), matrix: new THREE.Matrix4().makeTranslation(0.18, 0, 0) },
+      { geometry: new THREE.BoxGeometry(0.034, 0.045, 0.05), matrix: new THREE.Matrix4().makeTranslation(0, -0.01, 0.17) },
+    ]);
+    headGeometry.computeBoundingBox();
+    const headMesh = new THREE.Mesh(headGeometry, skin);
+    headMesh.position.y = 0.12;
+    headMesh.castShadow = true;
+    this.head.add(headMesh);
+    this.headMesh = headMesh;
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.36), materials.hair);
     cap.position.y = 0.148;
     cap.castShadow = true;
+    this.hair = cap;
     this.head.add(cap);
     if (this.boss) addBox(this.head, 0.24, 0.035, 0.05, materials.accent, 0, 0.12, 0.155);
+    // Face features baked in head-local coordinates, riding the head group so
+    // the face follows the torso tilt and aims with the enforcer.
+    const anatomyGeometry = mergeGeometries([
+      { geometry: new THREE.BoxGeometry(0.048, 0.034, 0.016), matrix: new THREE.Matrix4().makeTranslation(-0.057, 0.155, 0.146), color: 0xf1e9dc },
+      { geometry: new THREE.BoxGeometry(0.048, 0.034, 0.016), matrix: new THREE.Matrix4().makeTranslation(0.057, 0.155, 0.146), color: 0xf1e9dc },
+      { geometry: new THREE.BoxGeometry(0.02, 0.024, 0.012), matrix: new THREE.Matrix4().makeTranslation(-0.057, 0.153, 0.156), color: 0x1a1420 },
+      { geometry: new THREE.BoxGeometry(0.02, 0.024, 0.012), matrix: new THREE.Matrix4().makeTranslation(0.057, 0.153, 0.156), color: 0x1a1420 },
+      { geometry: new THREE.BoxGeometry(0.06, 0.013, 0.014), matrix: new THREE.Matrix4().makeTranslation(-0.057, 0.19, 0.146), color: 0x1d171f },
+      { geometry: new THREE.BoxGeometry(0.06, 0.013, 0.014), matrix: new THREE.Matrix4().makeTranslation(0.057, 0.19, 0.146), color: 0x1d171f },
+      { geometry: new THREE.BoxGeometry(0.07, 0.015, 0.014), matrix: new THREE.Matrix4().makeTranslation(0, 0.075, 0.145), color: 0x7c3a3f },
+    ]);
+    anatomyGeometry.computeBoundingBox();
+    this.anatomy = new THREE.Mesh(anatomyGeometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }));
+    this.anatomy.castShadow = true;
+    this.head.add(this.anatomy);
 
     this.arms = {};
     for (const side of [-1, 1]) {
@@ -161,7 +189,18 @@ export class Thug {
       const elbow = new THREE.Group();
       elbow.position.y = -0.31;
       shoulder.add(elbow);
-      addBox(elbow, 0.115, 0.28, 0.125, materials.shirt, 0, -0.14, 0);
+      // Forearm and hand merged in elbow-local coordinates so the hand swings
+      // and aims with the animated arm pivot and still costs one mesh.
+      const forearmGeometry = mergeGeometries([
+        { geometry: new THREE.BoxGeometry(0.115, 0.28, 0.125), matrix: new THREE.Matrix4().makeTranslation(0, -0.14, 0), color: 0x463b3c },
+        { geometry: new THREE.BoxGeometry(0.06, 0.075, 0.045), matrix: new THREE.Matrix4().makeTranslation(0, -0.305, 0.02), color: skinColor },
+        { geometry: new THREE.BoxGeometry(0.018, 0.036, 0.02), matrix: new THREE.Matrix4().makeTranslation(side * -0.035, -0.30, 0.02), color: skinColor },
+      ]);
+      forearmGeometry.computeBoundingBox();
+      const forearm = new THREE.Mesh(forearmGeometry, materials.limbs);
+      forearm.castShadow = true;
+      forearm.receiveShadow = true;
+      elbow.add(forearm);
       this.arms[side === -1 ? 'left' : 'right'] = { shoulder, elbow };
     }
     this.gun = new THREE.Group();

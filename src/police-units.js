@@ -3,6 +3,7 @@
 // instance passes itself to update so the officer can read the down state.
 
 import * as THREE from '../vendor/three.module.js';
+import { mergeGeometries } from './geo.js';
 
 const damp = THREE.MathUtils.damp;
 
@@ -20,6 +21,7 @@ function getOfficerMaterials() {
     cap: new THREE.MeshStandardMaterial({ color: 0x111a2c, roughness: 0.7 }),
     badge: new THREE.MeshStandardMaterial({ color: 0xffc95c, roughness: 0.3, metalness: 0.7, emissive: 0x4a3005 }),
     gun: new THREE.MeshStandardMaterial({ color: 0x2d2b36, roughness: 0.35, metalness: 0.7 }),
+    limb: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }),
   };
   return officerMaterials;
 }
@@ -57,15 +59,60 @@ export class Officer {
     vest.position.y = 1.32;
     const collar = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.09, 0.32), materials.navyDark);
     collar.position.y = 1.58;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), skin);
-    head.position.y = 1.74;
+    // Skull, ears and nose in one mesh, baked in head-local coordinates so
+    // the head still reads as a single piece above the collar.
+    const headGeometry = mergeGeometries([
+      { geometry: new THREE.SphereGeometry(0.17, 10, 8) },
+      { geometry: new THREE.SphereGeometry(0.028, 5, 4), matrix: new THREE.Matrix4().makeTranslation(-0.19, 0, 0) },
+      { geometry: new THREE.SphereGeometry(0.028, 5, 4), matrix: new THREE.Matrix4().makeTranslation(0.19, 0, 0) },
+      { geometry: new THREE.BoxGeometry(0.034, 0.045, 0.05), matrix: new THREE.Matrix4().makeTranslation(0, -0.01, 0.165) },
+    ]);
+    const head = new THREE.Mesh(headGeometry, skin);
+    head.position.set(0, 1.74, 0);
+    this.head = head;
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.19, 0.13, 10), materials.cap);
     cap.position.y = 1.9;
+    this.cap = cap;
     const brim = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.035, 0.14), materials.cap);
     brim.position.set(0, 1.85, 0.14);
     const badge = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.09, 0.02), materials.badge);
     badge.position.set(-0.15, 1.44, 0.165);
     this.group.add(hips, torso, vest, collar, head, cap, brim, badge);
+
+    // Face and hands in one vertex-coloured mesh, baked in officer-group-local
+    // coordinates so they share the officer's one draw. Hands are built in each
+    // arm's own frame and baked through the arm's transform, so every palm is
+    // flush with the real arm bottom face and follows the arm's tilt.
+    const skinColor = skin.color.getHex();
+    const armMatrix = (side) => new THREE.Matrix4().compose(
+      new THREE.Vector3(side * 0.31, 1.32, 0.12),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.72, 0, side * -0.12)),
+      new THREE.Vector3(1, 1, 1),
+    );
+    const anatomyParts = [
+      // Face features around the head centre at y 1.74.
+      { geometry: new THREE.BoxGeometry(0.05, 0.036, 0.018), matrix: new THREE.Matrix4().makeTranslation(-0.06, 1.77, 0.15), color: 0xf1e9dc },
+      { geometry: new THREE.BoxGeometry(0.05, 0.036, 0.018), matrix: new THREE.Matrix4().makeTranslation(0.06, 1.77, 0.15), color: 0xf1e9dc },
+      { geometry: new THREE.BoxGeometry(0.022, 0.026, 0.012), matrix: new THREE.Matrix4().makeTranslation(-0.06, 1.768, 0.162), color: 0x1a1420 },
+      { geometry: new THREE.BoxGeometry(0.022, 0.026, 0.012), matrix: new THREE.Matrix4().makeTranslation(0.06, 1.768, 0.162), color: 0x1a1420 },
+      { geometry: new THREE.BoxGeometry(0.062, 0.014, 0.014), matrix: new THREE.Matrix4().makeTranslation(-0.06, 1.805, 0.15), color: 0x1d171f },
+      { geometry: new THREE.BoxGeometry(0.062, 0.014, 0.014), matrix: new THREE.Matrix4().makeTranslation(0.06, 1.805, 0.15), color: 0x1d171f },
+      { geometry: new THREE.BoxGeometry(0.075, 0.016, 0.014), matrix: new THREE.Matrix4().makeTranslation(0, 1.695, 0.15), color: 0x7c3a3f },
+    ];
+    for (const side of [-1, 1]) {
+      const arm = armMatrix(side);
+      anatomyParts.push(
+        // Palm top overlaps the arm bottom face by ~0.0175; the thumb sits on
+        // the inner side toward the body.
+        { geometry: new THREE.BoxGeometry(0.07, 0.085, 0.05), matrix: arm.clone().multiply(new THREE.Matrix4().makeTranslation(0, -0.305, 0)), color: skinColor },
+        { geometry: new THREE.BoxGeometry(0.02, 0.04, 0.022), matrix: arm.clone().multiply(new THREE.Matrix4().makeTranslation(side * -0.05, -0.30, 0)), color: skinColor },
+      );
+    }
+    const anatomyGeometry = mergeGeometries(anatomyParts);
+    anatomyGeometry.computeBoundingBox();
+    this.anatomy = new THREE.Mesh(anatomyGeometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }));
+    this.anatomy.castShadow = true;
+    this.group.add(this.anatomy);
 
     // Both arms are held in a low ready position; the right hand carries the
     // sidearm so the silhouette says "police" at a glance.
@@ -84,8 +131,15 @@ export class Officer {
     for (const side of [-1, 1]) {
       const pivot = new THREE.Group();
       pivot.position.set(side * 0.13, 0.9, 0);
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.84, 0.19), materials.navyDark);
-      leg.position.y = -0.42;
+      // Leg, shoe and sole merged in pivot-local coordinates so the shoe
+      // swings with the animated leg pivot and still costs one mesh.
+      const legGeometry = mergeGeometries([
+        { geometry: new THREE.BoxGeometry(0.16, 0.84, 0.19), matrix: new THREE.Matrix4().makeTranslation(0, -0.42, 0), color: 0x131d31 },
+        { geometry: new THREE.BoxGeometry(0.17, 0.09, 0.28), matrix: new THREE.Matrix4().makeTranslation(0, -0.84, 0.05), color: 0x141821 },
+        { geometry: new THREE.BoxGeometry(0.175, 0.03, 0.29), matrix: new THREE.Matrix4().makeTranslation(0, -0.88, 0.05), color: 0x0c0e14 },
+      ]);
+      legGeometry.computeBoundingBox();
+      const leg = new THREE.Mesh(legGeometry, materials.limb);
       pivot.add(leg);
       this.group.add(pivot);
       this.legs.push(pivot);

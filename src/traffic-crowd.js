@@ -1,29 +1,70 @@
-// The pedestrian renderer: ten instanced meshes (torso, head, hair, arms,
-// legs, hat, bag, cigarette) sharing one fixed 168-slot pool, so any number of
-// live walkers still costs ten draw calls. Traffic owns the slots and
-// simulation; this module only writes matrices and colours.
+// The pedestrian renderer: thirteen instanced meshes (torso, head, hair, face,
+// arms, hands, legs, shoes, hat, bag, cigarette) sharing one fixed 168-slot
+// pool, so any number of live walkers still costs thirteen draw calls. Hands
+// and shoes are paired: two instances per pedestrian (left then right).
+// Traffic owns the slots and simulation; this module only writes matrices and
+// colours.
 
 import * as THREE from '../vendor/three.module.js';
+import { mergeGeometries } from './geo.js';
 
 export const MAX_PEDS = 168;
+export const CROWD_PAIRED = ['hands', 'shoes'];
 const TAU = Math.PI * 2;
 
 export class Crowd {
   constructor(scene, capacity = MAX_PEDS) {
     this.capacity = capacity;
+    this.paired = CROWD_PAIRED;
     this.meshes = {};
 
     const torsoGeometry = new THREE.BoxGeometry(0.4, 0.54, 0.25);
     torsoGeometry.translate(0, 0.27, 0);
-    const headGeometry = new THREE.SphereGeometry(0.157, 8, 6);
-    headGeometry.translate(0, 0.16, 0);
-    headGeometry.scale(0.94, 1.03, 0.92);
-    const hairGeometry = new THREE.SphereGeometry(0.165, 8, 5, 0, TAU, 0, Math.PI * 0.58);
+    // Skull, ears, nose and neck merged in head-local coordinates; the
+    // instance colour supplies the skin tone.
+    const headGeometry = mergeGeometries([
+      {
+        geometry: new THREE.SphereGeometry(0.157, 8, 6),
+        matrix: new THREE.Matrix4().compose(
+          new THREE.Vector3(0, 0.16, 0),
+          new THREE.Quaternion(),
+          new THREE.Vector3(0.94, 1.03, 0.92),
+        ),
+      },
+      { geometry: new THREE.SphereGeometry(0.03, 5, 4), matrix: new THREE.Matrix4().makeTranslation(-0.152, 0.17, 0) },
+      { geometry: new THREE.SphereGeometry(0.03, 5, 4), matrix: new THREE.Matrix4().makeTranslation(0.152, 0.17, 0) },
+      { geometry: new THREE.BoxGeometry(0.032, 0.04, 0.05), matrix: new THREE.Matrix4().makeTranslation(0, 0.145, 0.155) },
+      { geometry: new THREE.CylinderGeometry(0.05, 0.058, 0.12, 6), matrix: new THREE.Matrix4().makeTranslation(0, -0.01, 0) },
+    ]);
+    headGeometry.computeBoundingBox();
+    // The hair cap stops at the brow line so the face band stays open.
+    const hairGeometry = new THREE.SphereGeometry(0.165, 8, 5, 0, TAU, 0, Math.PI * 0.36);
     hairGeometry.translate(0, 0.17, 0);
+    // Eyes, brows and mouth in head-local coordinates, baked vertex colours.
+    const faceGeometry = mergeGeometries([
+      { geometry: new THREE.BoxGeometry(0.04, 0.03, 0.016), matrix: new THREE.Matrix4().makeTranslation(-0.058, 0.185, 0.14), color: 0xf1e9dc },
+      { geometry: new THREE.BoxGeometry(0.04, 0.03, 0.016), matrix: new THREE.Matrix4().makeTranslation(0.058, 0.185, 0.14), color: 0xf1e9dc },
+      { geometry: new THREE.BoxGeometry(0.018, 0.022, 0.01), matrix: new THREE.Matrix4().makeTranslation(-0.058, 0.184, 0.15), color: 0x1a1420 },
+      { geometry: new THREE.BoxGeometry(0.018, 0.022, 0.01), matrix: new THREE.Matrix4().makeTranslation(0.058, 0.184, 0.15), color: 0x1a1420 },
+      { geometry: new THREE.BoxGeometry(0.05, 0.012, 0.012), matrix: new THREE.Matrix4().makeTranslation(-0.058, 0.21, 0.14), color: 0x1d171f },
+      { geometry: new THREE.BoxGeometry(0.05, 0.012, 0.012), matrix: new THREE.Matrix4().makeTranslation(0.058, 0.21, 0.14), color: 0x1d171f },
+      { geometry: new THREE.BoxGeometry(0.06, 0.014, 0.012), matrix: new THREE.Matrix4().makeTranslation(0, 0.105, 0.138), color: 0x7c3a3f },
+    ]);
+    faceGeometry.computeBoundingBox();
     const armGeometry = new THREE.BoxGeometry(0.11, 0.49, 0.12);
     armGeometry.translate(0, -0.245, 0);
+    // One hand (palm + thumb) at the arm tip in the arm's own frame.
+    const handGeometry = mergeGeometries([
+      { geometry: new THREE.BoxGeometry(0.05, 0.07, 0.035), matrix: new THREE.Matrix4().makeTranslation(0, -0.5, 0.01) },
+      { geometry: new THREE.BoxGeometry(0.016, 0.03, 0.018), matrix: new THREE.Matrix4().makeTranslation(0.03, -0.49, 0.01) },
+    ]);
     const legGeometry = new THREE.BoxGeometry(0.145, 0.78, 0.165);
     legGeometry.translate(0, -0.39, 0);
+    // One shoe (upper + sole) at the foot in the leg's own frame.
+    const shoeGeometry = mergeGeometries([
+      { geometry: new THREE.BoxGeometry(0.15, 0.085, 0.26), matrix: new THREE.Matrix4().makeTranslation(0, -0.8, 0.045) },
+      { geometry: new THREE.BoxGeometry(0.155, 0.03, 0.27), matrix: new THREE.Matrix4().makeTranslation(0, -0.85, 0.045) },
+    ]);
     const hatGeometry = new THREE.CylinderGeometry(0.15, 0.185, 0.1, 8);
     hatGeometry.translate(0, 0.05, 0);
     // A shopping bag hangs from the right hand on the walk to the food court.
@@ -37,8 +78,11 @@ export class Crowd {
       torso: makeMaterial(0.88),
       head: makeMaterial(0.7),
       hair: makeMaterial(0.96),
+      face: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }),
       arm: makeMaterial(0.9),
+      hand: makeMaterial(0.85),
       leg: makeMaterial(0.92),
+      shoe: makeMaterial(0.85),
       hat: makeMaterial(0.82),
       bag: makeMaterial(0.8),
     };
@@ -47,23 +91,28 @@ export class Crowd {
       torso: [torsoGeometry, materials.torso],
       head: [headGeometry, materials.head],
       hair: [hairGeometry, materials.hair],
+      face: [faceGeometry, materials.face],
       armLeft: [armGeometry, materials.arm],
       armRight: [armGeometry, materials.arm],
+      hands: [handGeometry, materials.hand],
       legLeft: [legGeometry, materials.leg],
       legRight: [legGeometry, materials.leg],
+      shoes: [shoeGeometry, materials.shoe],
       hat: [hatGeometry, materials.hat],
       bag: [bagGeometry, materials.bag],
       cig: [cigGeometry, new THREE.MeshBasicMaterial({ color: 0xffcf8a })],
     };
 
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    const paired = new Set(CROWD_PAIRED);
     for (const [name, [geometry, material]] of Object.entries(parts)) {
-      const mesh = new THREE.InstancedMesh(geometry, material, capacity);
+      const count = paired.has(name) ? capacity * 2 : capacity;
+      const mesh = new THREE.InstancedMesh(geometry, material, count);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.frustumCulled = false;
       mesh.castShadow = true;
       mesh.receiveShadow = false;
-      for (let i = 0; i < capacity; i += 1) {
+      for (let i = 0; i < count; i += 1) {
         mesh.setMatrixAt(i, zero);
         mesh.setColorAt(i, new THREE.Color(0xffffff));
       }
@@ -91,14 +140,24 @@ export class Crowd {
     this.meshes.legRight.setColorAt(slot, this._color.setHex(spec.pants));
     this.meshes.head.setColorAt(slot, this._color.setHex(spec.skin));
     this.meshes.hair.setColorAt(slot, this._color.setHex(spec.hair));
+    this.meshes.face.setColorAt(slot, this._color.setHex(0xffffff));
+    this.meshes.hands.setColorAt(slot * 2, this._color.setHex(spec.skin));
+    this.meshes.hands.setColorAt(slot * 2 + 1, this._color.setHex(spec.skin));
+    this.meshes.shoes.setColorAt(slot * 2, this._color.setHex(spec.pants).multiplyScalar(0.45));
+    this.meshes.shoes.setColorAt(slot * 2 + 1, this._color.setHex(spec.pants).multiplyScalar(0.45));
     this.meshes.hat.setColorAt(slot, this._color.setHex(spec.hatColor));
     this.meshes.bag.setColorAt(slot, this._color.setHex(spec.bagColor ?? 0x3a2a44));
     for (const mesh of Object.values(this.meshes)) mesh.instanceColor.needsUpdate = true;
   }
 
   hide(slot) {
-    for (const mesh of Object.values(this.meshes)) {
-      mesh.setMatrixAt(slot, this.zero);
+    for (const [name, mesh] of Object.entries(this.meshes)) {
+      if (CROWD_PAIRED.includes(name)) {
+        mesh.setMatrixAt(slot * 2, this.zero);
+        mesh.setMatrixAt(slot * 2 + 1, this.zero);
+      } else {
+        mesh.setMatrixAt(slot, this.zero);
+      }
       mesh.instanceMatrix.needsUpdate = true;
     }
   }
@@ -119,14 +178,19 @@ export class Crowd {
     const swing = seated ? 0 : Math.sin(ped.phase) * 0.6 * ped.motion;
     const arms = swing * 0.78;
     // A seated body drops to chair height, thighs forward and hands on the
-    // knees. Standing keeps the original eight-part walk pose.
+    // knees. Standing keeps the original walk pose.
     this.writePart('torso', slot, 0, seated ? 0.62 : 0.84, 0, 0.04);
     this.writePart('head', slot, 0, seated ? 1.08 : 1.36, 0, 0);
     this.writePart('hair', slot, 0, seated ? 1.09 : 1.37, 0, 0);
+    this.writePart('face', slot, 0, seated ? 1.08 : 1.36, 0, 0);
     this.writePart('legLeft', slot, 0.102, seated ? 0.62 : 0.83, 0, seated ? -1.36 : swing);
     this.writePart('legRight', slot, -0.102, seated ? 0.62 : 0.83, 0, seated ? -1.36 : -swing);
+    this.writePart('shoes', slot * 2, 0.102, seated ? 0.62 : 0.83, 0, seated ? -1.36 : swing);
+    this.writePart('shoes', slot * 2 + 1, -0.102, seated ? 0.62 : 0.83, 0, seated ? -1.36 : -swing);
     this.writePart('armLeft', slot, 0.262, seated ? 1.04 : 1.3, 0, seated ? -0.52 : -arms);
     this.writePart('armRight', slot, -0.262, seated ? 1.04 : 1.3, 0, seated ? -0.52 : arms);
+    this.writePart('hands', slot * 2, 0.262, seated ? 1.04 : 1.3, 0, seated ? -0.52 : -arms);
+    this.writePart('hands', slot * 2 + 1, -0.262, seated ? 1.04 : 1.3, 0, seated ? -0.52 : arms);
     if (ped.hat) {
       this.writePart('hat', slot, 0, seated ? 1.3 : 1.61, 0, 0);
     } else {
