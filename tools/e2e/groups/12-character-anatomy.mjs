@@ -154,4 +154,52 @@ export const groups = [
       return results;
     },
   },
+  {
+    name: 'test 39: foot officers have complete faces and hands',
+    shot: 'street',
+    body: function officerAnatomy() {
+      const results = [];
+      const check = (name, ok, detail = '') => {
+        results.push({ name, ok: ok === true, detail: ok === true ? '' : String(detail || '') });
+      };
+      const bounds = (geometry) => {
+        const pos = geometry.attributes.position;
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        for (let i = 0; i < pos.count; i += 1) {
+          const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+          if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+        }
+        return { minX, maxX, minY, maxY, minZ, maxZ, width: maxX - minX, height: maxY - minY, depth: maxZ - minZ };
+      };
+      const neon = window.__neon;
+      const police = neon?.debug?.police;
+      const player = neon?.debug?.player;
+      check('test 39: police hooks are exposed', Boolean(police && typeof police.spawnOfficerAt === 'function' && player));
+      if (!police || !player) return results;
+      const officer = police.spawnOfficerAt(player.position.x + 6, player.position.z + 2, Math.PI, 'QA 39');
+      check('test 39: an officer spawns', Boolean(officer));
+      if (!officer) return results;
+      const anatomy = officer.anatomy;
+      check('test 39: the officer has a merged vertex-coloured anatomy mesh',
+        anatomy?.isMesh === true && anatomy.parent === officer.group && anatomy.material?.vertexColors === true
+          && anatomy.geometry.attributes.color != null,
+        JSON.stringify({ mesh: Boolean(anatomy?.isMesh), parent: anatomy?.parent === officer.group, vertexColors: anatomy?.material?.vertexColors }));
+      if (anatomy) {
+        const box = bounds(anatomy.geometry);
+        check('test 39: the anatomy mesh spans the face, the arm ends and the feet',
+          box.maxY > 1.7 && box.maxZ > 0.14 && box.minY < 0.15 && box.width > 0.6, JSON.stringify(box));
+      }
+      const head = officer.head;
+      const headBox = head?.isMesh ? bounds(head.geometry) : null;
+      check('test 39: the officer head mesh carries two ears',
+        Boolean(headBox) && headBox.width > 0.36, JSON.stringify(headBox));
+      const cap = officer.cap;
+      const capBottom = (cap?.position?.y ?? 0) - 0.065;
+      check('test 39: the officer cap sits above the face', Boolean(cap) && capBottom > 1.8,
+        JSON.stringify({ capY: cap?.position?.y, capBottom }));
+      return results;
+    },
+  },
 ];
