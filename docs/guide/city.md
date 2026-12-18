@@ -220,10 +220,10 @@ and panic-capable, and panic frees their seat. The crowd is drawn through
 shopping bag and a cigarette shown only while a smoker's hand is up). Every
 pedestrian, foot officer and mission enforcer — like Rae — carries eyes, brows,
 nose, mouth, ears, hands and shoes: the crowd's face, hands and shoes are three
-of those instanced parts, while the officers' and enforcers' faces, hands and
-shoes are merged into one vertex-coloured anatomy mesh each (an officer's hands
-ride the real arm ends and the shoes ride the leg pivots; an enforcer's face
-rides the head group and its hands ride the forearm meshes).
+of those instanced parts, while each officer and enforcer carries a
+vertex-coloured anatomy mesh (an officer's holds the face and the hands at the
+real arm ends, with the shoes merged into the leg pivots; an enforcer's is the
+face on the head group, with the hands merged into the forearm meshes).
 
 **Pedestrian recovery.** A walker whose step is wedged — a deflected step or
 an unreachable target — accumulates `blockedTime`; after **1.2 s** `recoverPed`
