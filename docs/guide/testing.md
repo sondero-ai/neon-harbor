@@ -14,7 +14,7 @@ node --test test/loot.test.mjs     # 4 tests
 node --test test/radio.test.mjs    # 5 tests
 node --test test/lanes.test.mjs    # 7 tests
 node --test test/routing.test.mjs  # 8 tests
-node tools/test-npc-loot.mjs       # 517 E2E checks
+node tools/test-npc-loot.mjs       # 552 E2E checks
 MAKEFUN_OUTPUT_DIR=out node main.ts --check
 ```
 
@@ -57,16 +57,16 @@ cross road, that no maneuver ever targets an off-map lane, the Bezier entry
 and exit points on the two lane lines, the polyline sample count, and the
 quadrant the arc stays inside. No browser.
 
-### End to end (`tools/test-npc-loot.mjs`, 517 checks)
+### End to end (`tools/test-npc-loot.mjs`, 552 checks)
 
 The harness serves `game/`, launches headless Chrome, drives the frozen
 `?shot=` scenes (`street`, `blockade`, `pier`, `mall-interior` and `station`)
 through `window.__neon`, and prints one `ok`/`not ok` line per check. The
-thirty-nine groups live in `tools/e2e/groups/` (eleven modules); the runner in
+forty-four groups live in `tools/e2e/groups/` (twelve modules); the runner in
 `tools/test-npc-loot.mjs` only serves the pages, evaluates each group and
 reports; `--only "<text>"` runs the groups whose name contains the text. The
-last run printed `PASS: all checks passed` with 517 `ok` lines. The
-thirty-nine groups are:
+last run printed `PASS: all checks passed` with 552 `ok` lines. The
+forty-four groups are:
 
 1. **pedestrians** — chest hitbox, damage and death, the fall state, corpse
    cleanup, the 14 m panic radius and 6 s flee/recovery, loot pickup and the
@@ -216,6 +216,26 @@ thirty-nine groups are:
 36. **cars never pop inside the camera** — a stuck car 20 m from the player
     stays in view, is recycled once the player is far away, and ambient cars
     spawn outside the camera frustum.
+37. **Rae has a complete face and hands** — a vertex-coloured `face` mesh on
+    her head with eyes, brows and mouth at eye height, a merged skull with two
+    ears and a nose, a hairline raised above the face, a visor pushed to the
+    forehead above the eye line, and fingered hands on both elbow pivots.
+38. **the crowd has faces, hands and shoes** — `face` (168), `hands` (336) and
+    `shoes` (336) instanced parts with `hands`/`shoes` paired; a spawned
+    pedestrian gets face, hands and shoes that follow the head, arms and legs,
+    keep them while seated, fallen or hatted, and hide them all with
+    `hide(slot)`; the merged head carries ears and a nose and the raised
+    hairline sits above the face band and below a hat.
+39. **foot officers have complete faces and hands** — a merged vertex-coloured
+    `anatomy` mesh spanning the face and the real arm ends (both hands at the
+    arm ends, not floating), a head mesh with two ears, a cap above the face,
+    and shoes that ride on both leg pivots.
+40. **mission enforcers have complete faces and hands** — a vertex-coloured
+    `anatomy` face mesh on the head group, both forearm meshes carrying hands
+    at the elbow pivots, a head mesh with two ears, and a hairline raised
+    above the face.
+41. **the title shows the release build** — the title panel label and the
+    served page both read `Build 1.0.1`.
 
 Audio output itself cannot be heard headless; the radio and volume checks
 assert the player state, the file responses, the sequencer bus and the saved
@@ -226,7 +246,7 @@ settings.
 The last run printed:
 
 ```text
-check PASS: game 102/993 entries, 33.95 MiB/48.00 MiB; screenshots 4/4, largest 182.9 KiB/256.0 KiB; dossier 1.02 MiB/1.50 MiB, text 159.9 KiB/160.0 KiB
+check PASS: game 102/993 entries, 33.96 MiB/48.00 MiB; screenshots 4/4, largest 183.0 KiB/256.0 KiB; dossier 1.02 MiB/1.50 MiB, text 159.9 KiB/160.0 KiB
 ```
 
 The caps are 993 game entries, 48 MiB of game files, 3–4 screenshots at
@@ -248,38 +268,40 @@ ffprobe -v error -select_streams v:0 \
 
 The current files:
 
-- `screenshots/1-cover.jpg` — 1280×720, 182.9 KiB
-- `screenshots/2-street.jpg` — 1280×720, 175.5 KiB
-- `screenshots/3-mission.jpg` — 1280×720, 153.0 KiB
+- `screenshots/1-cover.jpg` — 1280×720, 183.0 KiB
+- `screenshots/2-street.jpg` — 1280×720, 175.7 KiB
+- `screenshots/3-mission.jpg` — 1280×720, 153.7 KiB
 - `screenshots/4-title.jpg` — 1280×720, 145.4 KiB
-- `docs/media/overview.gif` — 800×450, 36 frames, 3.26 s, 4.06 MiB
-- `docs/media/combat.jpg` — 1280×720, 161.4 KiB
-- `docs/media/heist.jpg` — 1280×720, 143.9 KiB
-- `docs/media/station.jpg` — 1280×720, 139.1 KiB
+- `docs/media/overview.gif` — 800×450, 36 frames, 3.25 s, 4.10 MiB
+- `docs/media/combat.jpg` — 1280×720, 162.4 KiB
+- `docs/media/heist.jpg` — 1280×720, 144.1 KiB
+- `docs/media/station.jpg` — 1280×720, 139.2 KiB
 
-All four screenshots are under the 256 KiB cap; the GIF is 4.06 MiB, under
+All four screenshots are under the 256 KiB cap; the GIF is 4.10 MiB, under
 4.5 MiB. The mall interior screenshot shows the escalator, the upper floor
-and the SKY CAFE/PAPER TIDE frontage; the title screenshot shows the Audio
-row. Inspect each screenshot at full resolution and at 300 px; check for
-clipped text, overlaps and legibility.
+and the SKY CAFE/PAPER TIDE frontage with shoppers who have faces, hands and
+shoes; the title screenshot shows the Audio row and `Build 1.0.1`. Inspect
+each screenshot at full resolution and at 300 px; check for clipped text,
+overlaps and legibility.
 
 `node tools/capture.mjs --perf` reported on the last run:
 
 | Shot | Draw calls | Ceiling | Median frame |
 | --- | --- | --- | --- |
-| chase (1-cover.jpg) | 404 | 430 | 10.30 ms |
-| blockade, 10:30 (2-street.jpg) | 407 | 430 | 10.30 ms |
-| mall interior, 18:00 (3-mission.jpg) | 225 | 260 | 12.60 ms |
-| title (4-title.jpg) | 352 | 380 | 11.40 ms |
-| heist (docs/media/heist.jpg) | 408 | — | 7.60 ms |
-| station (docs/media/station.jpg) | 244 | 290 | 6.70 ms |
+| chase (1-cover.jpg) | 409 | 430 | 7.60 ms |
+| blockade, 10:30 (2-street.jpg) | 412 | 430 | 7.70 ms |
+| mall interior, 18:00 (3-mission.jpg) | 228 | 260 | 9.30 ms |
+| title (4-title.jpg) | 355 | 380 | 6.60 ms |
+| heist (docs/media/heist.jpg) | 419 | 430 | 6.90 ms |
+| station (docs/media/station.jpg) | 247 | 290 | 6.30 ms |
 
-The same probe on the pre-wave `main` build measured 400 / 402 / 210 / 350 /
-251 draw calls and an 8.0–8.2 ms chase median, so the chase median is inside
-the 1.3× budget and every shot is under its draw-call ceiling. The station's
-number is the real `?shot=station` page, not a target set in advance. The
-numbers come from the build machine's headless Chrome and vary by a few tenths
-of a millisecond between runs.
+The same probe on the base `main` before this wave measured 404 / 407 / 225 /
+352 / 408 / 244 draw calls and a 10.30 ms chase median, so the new face,
+hands and shoes parts kept every shot under its draw-call ceiling and did not
+regress the median frame time (7.60 ms at the chase). The station's number is
+the real `?shot=station` page, not a target set in advance. The numbers come
+from the build machine's headless Chrome and vary by a few tenths of a
+millisecond between runs.
 
 ## What is not verified
 

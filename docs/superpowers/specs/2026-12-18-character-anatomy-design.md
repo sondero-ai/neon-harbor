@@ -1,6 +1,6 @@
 # Character anatomy: complete faces, hands and feet for every human character
 
-Status: proposed — 2026-12-18. Base `main` at `f2fc215`. Branch `character-anatomy`.
+Status: implemented — 2026-12-18. Base `main` at `f2fc215`. Branch `character-anatomy`. Evidence: `node tools/capture.mjs --perf` chase 409/430, blockade 412/430, mall 228/260, title 355/380, heist 419/430, station 247/290 draw calls (medians 7.60 / 7.70 / 9.30 / 6.60 / 6.90 / 6.30 ms, clean console); E2E 552/552 checks `PASS: all checks passed` (44 groups, twelve modules), 27/27 unit tests and `main.ts --check` PASS; the title panel reads `Build 1.0.1`.
 
 ## Why
 

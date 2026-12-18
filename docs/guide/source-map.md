@@ -40,7 +40,7 @@ to the repository root.
 | `game/src/traffic-lanes.js` | the two-lane geometry: inner/outer offsets, lane positions and yaw, next/adjacent road helpers and the `laneOnMap` edge check |
 | `game/src/traffic-routing.js` | intersection maneuver choice (straight/near/far, edge-safe) and the cubic Bezier turn polyline |
 | `game/src/traffic-peds.js` | pedestrian spawn, sidewalk/crossing routes, stuck recovery (`blockedTime`/`recoverPed`), social-mode hooks, `floorY`/`riding` for mall rides, panic, armed witnesses, hits and death |
-| `game/src/traffic-crowd.js` | the 168-slot instanced crowd renderer (ten parts, including the cigarette shown for smokers) |
+| `game/src/traffic-crowd.js` | the 168-slot instanced crowd renderer (thirteen parts: body, merged head with ears and nose, raised hair, vertex-coloured face, paired hands and shoes, hat, bag and the cigarette shown for smokers) |
 | `game/src/traffic-signals.js` | the shared 18 s signal clock, merged pole/housing mesh, six instanced lamp sets and the night pool |
 | `game/src/mall.js` | the two-storey Solano Mall shell: walls, glass doors, skylight, upper facade band, six ground shop bays, the food court and its 24 seats, the jewelry register and the hall lights |
 | `game/src/mall-upper.js` | the upper floor at y = 4.5: slab ring and atrium railings, two escalators with one instanced step band, STAFF ONLY player-only gates, upper shops, SKY CAFE, six upper benches (12 seats) and sight-only colliders |
@@ -52,11 +52,11 @@ to the repository root.
 | `game/src/interactions.js` | the contextual **E** layer and its priority: stand, sit, rob, steal, valet, retrieve, then vehicle entry, plus **SERVICE** at a pump while driving |
 | `game/src/police.js` | wanted level, pursuit driving, search/decay, roadblocks, the 911 call, response roster, busted/wasted and chase staging |
 | `game/src/police-shared.js` | the star/callsign tables, road routing and police ray helpers |
-| `game/src/police-units.js` | the officer body and materials |
+| `game/src/police-units.js` | the officer body and materials: merged head with ears and nose, cap, a vertex-coloured anatomy mesh with the face and hands on the arm ends, and shoes merged onto each leg pivot |
 | `game/src/police-air.js` | the Air 1 airframe, decal, rotor and searchlight |
 | `game/src/missions.js` | the `Missions` director: markers, dialogue, objectives, timers, rewards, failure/retry and runtime entities |
 | `game/src/missions-data.js` | the five-story table and the Pier 9 crate/spawn data |
-| `game/src/missions-actor.js` | the mission enemy actor and its materials |
+| `game/src/missions-actor.js` | the mission enemy actor and its materials: merged head with ears and nose, raised hairline, vertex-coloured face on the head and hands merged into the forearm meshes |
 | `game/src/missions-shots.js` | the staged mission and heist poses |
 | `game/src/activities.js` | cash stashes, the rotating hot-car delivery, the Heat Run, the safehouse save/heal/clear-heat point and their street panels |
 | `game/src/loot.js` | the pure death-drop table: weights, $5 cash steps and the SMG unlock gate |
@@ -64,7 +64,7 @@ to the repository root.
 | `game/src/player.js` | the `Player` class: state, weapon models, seats, knockdown and public wrappers |
 | `game/src/player-controls.js` | movement, driving, vehicle enter/exit, contacts and the chase camera |
 | `game/src/player-combat.js` | hitscan guns, the knife swing, aiming, damage and healing |
-| `game/src/humanoid.js` | Rae's low-poly body, walk/run/aim cycle and the melee arm stab pose |
+| `game/src/humanoid.js` | Rae's low-poly body: merged skull with ears and nose, vertex-coloured face, pushed-up visor, raised hairline, fingered hands on the elbow pivots, walk/run/aim cycle and the melee arm stab pose |
 | `game/src/effects.js` | sparks, smoke (with an optional seeded `rng`), flashes, tracers, explosions, skid marks, vehicle lights, screen shake and hurt accumulation |
 | `game/src/audio.js` | the WebAudio engine, sirens, guns, impacts, horn, UI blips, stings and the three procedural synthwave/chiptune/surf fallback beds |
 | `game/src/radio.js` | the two-deck OGG player: crossfade, auto-advance, station/track wrap, master volume and mute, missing-file fallback and OFF AIR |
@@ -92,7 +92,7 @@ to the repository root.
 | `tools/capture.mjs` | stdlib-only headless-Chrome screenshot driver; the four JPEGs at 1280×720 plus the heist and Solano Fuel gallery stills; `--perf` prints the median 60-frame time |
 | `tools/capture-media.mjs` | README media driver: the 36-frame overview GIF and the combat still; needs ffmpeg |
 | `tools/test-npc-loot.mjs` | the stdlib-only headless-Chrome E2E harness: static server, CDP client, runner and report |
-| `tools/e2e/groups/` | the 39 E2E groups in eleven modules (movement, combat, crowd, vehicles, world, city life, mall/station, street/station, social life, mall upper, smart traffic) |
+| `tools/e2e/groups/` | the 44 E2E groups in twelve modules (movement, combat, crowd, vehicles, world, city life, mall/station, street/station, social life, mall upper, smart traffic, character anatomy) |
 | `test/loot.test.mjs` | pure loot table |
 | `test/fuel.test.mjs` | pure fuel drain, HUD percent and service quote |
 | `test/radio.test.mjs` | station order, track data, OGG files, budget and MUSIC.md credits |

@@ -216,8 +216,14 @@ their seat before sitting, stand up where they sat, wander one clear step and
 walk back, and sit again after 20–60 in-game minutes. Social pedestrians are
 ordinary crowd members (mode `social`), so they remain shootable, lootable
 and panic-capable, and panic frees their seat. The crowd is drawn through
-**ten** instanced meshes (eight body parts, a shopping bag and a cigarette
-shown only while a smoker's hand is up).
+**thirteen** instanced meshes (eight body parts, a face, hands, shoes, a
+shopping bag and a cigarette shown only while a smoker's hand is up). Every
+pedestrian, foot officer and mission enforcer — like Rae — carries eyes, brows,
+nose, mouth, ears, hands and shoes: the crowd's face, hands and shoes are three
+of those instanced parts, while the officers' and enforcers' faces, hands and
+shoes are merged into one vertex-coloured anatomy mesh each (an officer's hands
+ride the real arm ends and the shoes ride the leg pivots; an enforcer's face
+rides the head group and its hands ride the forearm meshes).
 
 **Pedestrian recovery.** A walker whose step is wedged — a deflected step or
 an unreachable target — accumulates `blockedTime`; after **1.2 s** `recoverPed`
@@ -269,21 +275,23 @@ walker inside a collider.
 
 ## Performance
 
-A typical 1280×720 frame in this build uses **404 draw calls** at the chase,
-**407** at the daylight roadblock, **225** in the mall interior, **352** on
-the title, **408** in the Pier 9 heist still and **244** at the Solano Fuel
+A typical 1280×720 frame in this build uses **409 draw calls** at the chase,
+**412** at the daylight roadblock, **228** in the mall interior, **355** on
+the title, **419** in the Pier 9 heist still and **247** at the Solano Fuel
 station, all inside the wave ceilings (430 chase/blockade, 260 mall, 380
-title, 290 station). On the same headless-Chrome harness the measured median
-frame time was 10.30 ms at the chase, 10.30 ms at the roadblock, 12.60 ms in
-the mall interior, 11.40 ms on the title, 7.60 ms in the heist and 6.70 ms at
-the station (`node tools/capture.mjs --perf`); the pre-wave `main` baseline
-on the same machine measured 400/402/210/350/251 draws and an 8.0–8.2 ms
-chase median, so the chase median stays inside the 1.3× budget. Static glows
-share one instanced billboard field (`glow-field.js`), each car's four wheels
-are one instanced mesh, the static parking bodies are six instanced meshes
-plus one shared wheel mesh, the upper mall adds merged shell/shop/furniture
-meshes and one instanced escalator step band, and the Air 1 airframe is merged
-per material. The four screenshots currently report 225–407 draw calls each.
+title, 290 station; the heist ceiling is 430). On the same headless-Chrome
+harness the measured median frame time was 7.60 ms at the chase, 7.70 ms at
+the roadblock, 9.30 ms in the mall interior, 6.60 ms on the title, 6.90 ms in
+the heist and 6.30 ms at the station (`node tools/capture.mjs --perf`); the
+base `main` before this wave measured 404/407/225/352/408/244 draws and a
+10.30 ms chase median, so the three new crowd parts, Rae's face and the one
+anatomy mesh per officer or enforcer kept every shot inside its ceiling and
+the chase median inside the 1.3× budget. Static glows share one instanced
+billboard field (`glow-field.js`), each car's four wheels are one instanced
+mesh, the static parking bodies are six instanced meshes plus one shared wheel
+mesh, the upper mall adds merged shell/shop/furniture meshes and one instanced
+escalator step band, and the Air 1 airframe is merged per material. The four
+screenshots currently report 228–412 draw calls each.
 
 ## Where this lives
 

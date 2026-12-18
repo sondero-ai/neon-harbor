@@ -70,12 +70,12 @@ poses (`street`, `drive`, `mission`, `mall`, `mall-interior`, `station`,
 The latest run:
 
 ```text
-1-cover.jpg  1280x720  q87  182.9 KiB  404 draws
-2-street.jpg  1280x720  q87  175.5 KiB  407 draws
-3-mission.jpg  1280x720  q87  153.0 KiB  225 draws
-4-title.jpg  1280x720  q89  145.4 KiB  352 draws
-heist.jpg  1280x720  q87  143.9 KiB  408 draws
-station.jpg  1280x720  q87  139.1 KiB  244 draws
+1-cover.jpg  1280x720  q87  183.0 KiB  409 draws
+2-street.jpg  1280x720  q87  175.7 KiB  412 draws
+3-mission.jpg  1280x720  q87  153.7 KiB  228 draws
+4-title.jpg  1280x720  q89  145.4 KiB  355 draws
+heist.jpg  1280x720  q87  144.1 KiB  419 draws
+station.jpg  1280x720  q87  139.2 KiB  247 draws
 capture PASS: 4 screenshots and the gallery stills, each 1280x720 and under 256 KiB, clean console
 ```
 
@@ -103,8 +103,8 @@ path as a shot, so the body and loot ring are the real ones.
 The latest run:
 
 ```text
-overview.gif  36 frames  11.0 fps  4.06 MiB
-combat.jpg    1280x720  161.4 KiB  loot 1
+overview.gif  36 frames  11.1 fps  4.10 MiB
+combat.jpg    1280x720  162.4 KiB  loot 1
 capture-media PASS: overview.gif and combat.jpg written
 ```
 
@@ -118,6 +118,9 @@ is covered by the four screenshots and combat by the still.
 `MAKEFUN_OUTPUT_DIR` (or `/output`), writes `dossier.json` with
 `vendor/makefun-game.ts`, and leaves the output ready to hand in. It uses only
 the Node standard library and runs directly as TypeScript on Node 22.18+.
+
+Every published wave bumps the patch level of the `Build x.y.z` text in
+`game/index.html` (for example `1.0` → `1.0.1`).
 
 ```bash
 MAKEFUN_OUTPUT_DIR=out node main.ts
@@ -135,7 +138,7 @@ line:
 The latest run:
 
 ```text
-check PASS: game 97/993 entries, 33.86 MiB/48.00 MiB; screenshots 4/4, largest 185.6 KiB/256.0 KiB; dossier 1.01 MiB/1.50 MiB, text 159.9 KiB/160.0 KiB
+check PASS: game 102/993 entries, 33.96 MiB/48.00 MiB; screenshots 4/4, largest 183.0 KiB/256.0 KiB; dossier 1.02 MiB/1.50 MiB, text 159.9 KiB/160.0 KiB
 ```
 
 The dossier lists the game's source, then `game/index.html` and the module

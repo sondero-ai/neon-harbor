@@ -284,4 +284,19 @@ export const groups = [
       return results;
     },
   },
+  {
+    name: 'test 41: the title shows the release build',
+    shot: 'street',
+    body: function buildText() {
+      const results = [];
+      const check = (name, ok, detail = '') => {
+        results.push({ name, ok: ok === true, detail: ok === true ? '' : String(detail || '') });
+      };
+      const label = document.querySelector('.title-side strong')?.textContent ?? '';
+      check('test 41: the title shows Build 1.0.1', label === 'Build 1.0.1', label);
+      const html = document.documentElement.innerHTML.includes('Build 1.0.1');
+      check('test 41: the served page carries Build 1.0.1', html, label);
+      return results;
+    },
+  },
 ];
