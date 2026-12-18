@@ -10,6 +10,27 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-18-character-anatomy-design.md`
 
+**Status:** implemented, merged and deployed — 2026-12-18. Branch
+`character-anatomy` (commits `f2470c1`..`35face4`) fast-forwarded into `main`
+and pushed; published to `gh-pages` (`5f510e6`); live at
+https://sondero-ai.github.io/neon-harbor/. Tasks 1–5 are complete; the final
+whole-branch review returned 0 Critical, 0 Important and 9 Minor (all carried).
+
+**Evidence (2026-12-18):** 27/27 unit tests (3 fuel, 4 loot, 5 radio, 7 lanes,
+8 routing); E2E 552 ok, 0 not ok, `PASS: all checks passed` on the merged main
+tree (44 groups, twelve modules); `check PASS`. Draw calls / median frame:
+chase 409 / 7.60 ms (ceiling 430), blockade 412 / 7.70 ms (ceiling 430), mall
+interior 228 / 9.30 ms (ceiling 260), title 355 / 6.60 ms (ceiling 380), heist
+419 / 6.90 ms (ceiling 430), station 247 / 6.30 ms (ceiling 290). The title
+panel reads `Build 1.0.1`.
+
+**Deploy evidence (2026-12-18):** `main` pushed at `35face4`; `gh-pages`
+published at `5f510e6` (mirror of `game/` plus `.nojekyll`); the live URL
+serves `Build 1.0.1` and the new modules; the live `?shot=start` (355 draws,
+label `Build 1.0.1`, Rae face/skull/hands hooks true, crowd face/hands/shoes
+168/336/336), `?shot=blockade` (414 draws) and `?shot=mall-interior` (227
+draws) rendered in headless Chrome with a clean console.
+
 ## Global Constraints
 
 - No new RNG draws anywhere in `spawnPed` / the crowd write path; new colours derive only from existing spec fields (`skin`, `pants`, `cloth`, `hair`).
@@ -50,7 +71,7 @@ Inputs / failure modes the spec implies but no main-path test exercises, most li
   - Named head meshes: `rae-skull` (merged skull + ears + nose + lids, geometry in head-local coordinates, mesh position 0 and scale 1), `rae-hair` (hair cap with raised hairline), `rae-visor` (dark band moved to the forehead).
   - `tools/e2e/groups/12-character-anatomy.mjs` exporting `groups` (first group `test 37`) registered as `g12` in `tools/test-npc-loot.mjs`.
 
-- [ ] **Step 1: Write the failing test group (test 37) and the registration**
+- [x] **Step 1: Write the failing test group (test 37) and the registration**
 
 Create `tools/e2e/groups/12-character-anatomy.mjs`:
 
@@ -136,12 +157,12 @@ import { groups as g12 } from './e2e/groups/12-character-anatomy.mjs';
 const ALL_TESTS = [...g01, ...g02, ...g03, ...g04, ...g05, ...g06, ...g07, ...g08, ...g09, ...g10, ...g11, ...g12];
 ```
 
-- [ ] **Step 2: Run the focused test to verify it fails**
+- [x] **Step 2: Run the focused test to verify it fails**
 
 Run: `node tools/test-npc-loot.mjs --only "test 37"`
 Expected: FAIL — the check count printed is for test 37 only (confirm the group name), several checks `not ok` (no `humanoid.face`, no `rae-skull`/`rae-hair`/`rae-visor` names, no `humanoid.hands`), ending `FAIL: N check(s) failed`.
 
-- [ ] **Step 3: Implement the anatomy in `game/src/humanoid.js`**
+- [x] **Step 3: Implement the anatomy in `game/src/humanoid.js`**
 
 - Add `import { mergeGeometries } from './geo.js';`.
 - **Skull** — replace the `skull` mesh's geometry with one merged geometry in head-local coordinates (mesh position 0, scale 1, name `rae-skull`):
@@ -165,12 +186,12 @@ Expected: FAIL — the check count printed is for test 37 only (confirm the grou
   - Store `this.hands = {}` with `this.hands[side === -1 ? 'left' : 'right'] = handMesh`; `computeBoundingBox()`.
 - Keep everything else (torso, legs, shoes, bag, holster) untouched; the `head` group origin and torso child stay the same.
 
-- [ ] **Step 4: Run the focused test to verify it passes**
+- [x] **Step 4: Run the focused test to verify it passes**
 
 Run: `node tools/test-npc-loot.mjs --only "test 37"`
 Expected: PASS — all `test 37` checks `ok`, `PASS: all checks passed`.
 
-- [ ] **Step 5: Run the full suite and commit**
+- [x] **Step 5: Run the full suite and commit**
 
 Run: `node tools/test-npc-loot.mjs` → Expected `PASS: all checks passed` (previous total 517 + new test 37 checks).
 Run: `node --test test/fuel.test.mjs test/loot.test.mjs test/radio.test.mjs test/lanes.test.mjs test/routing.test.mjs` → Expected 27 pass.
@@ -196,7 +217,7 @@ git commit -m "feat: give Rae a complete face and fingered hands"
   - `crowd.meshes` gains `face` (capacity 168), `hands` (capacity 336), `shoes` (capacity 336); meshes `head` (merged skull + ears + nose + neck) and `hair` (raised cap) updated in place.
   - Paired meshes use indices `slot * 2` (left) and `slot * 2 + 1` (right); `write()` writes them; `hide(slot)` zeroes both.
 
-- [ ] **Step 1: Write the failing test group (test 38)**
+- [x] **Step 1: Write the failing test group (test 38)**
 
 Append to `tools/e2e/groups/12-character-anatomy.mjs` (inside `groups`, after test 37):
 
@@ -291,12 +312,12 @@ Append to `tools/e2e/groups/12-character-anatomy.mjs` (inside `groups`, after te
 
 Note: `crowd.meshes.hair.geometry` is translated (0, 0.17, 0) in geometry space, so `hairBox.minY` is head-local already; the face geometry is head-local too.
 
-- [ ] **Step 2: Run the focused test to verify it fails**
+- [x] **Step 2: Run the focused test to verify it fails**
 
 Run: `node tools/test-npc-loot.mjs --only "test 38"`
 Expected: FAIL — `not ok` for the face/hands/shoes checks (`crowd.meshes.face` undefined etc.), with test 38 names printed.
 
-- [ ] **Step 3: Implement in `game/src/traffic-crowd.js`**
+- [x] **Step 3: Implement in `game/src/traffic-crowd.js`**
 
 - Add `import { mergeGeometries } from './geo.js';` and `export const CROWD_PAIRED = ['hands', 'shoes'];`.
 - **headGeometry** — build in head-local coordinates with `mergeGeometries` (no part colours → no colour attribute; the instance colour is `spec.skin`):
@@ -325,7 +346,7 @@ Expected: FAIL — `not ok` for the face/hands/shoes checks (`crowd.meshes.face`
   (These match the armLeft/armRight and legLeft/legRight transforms exactly, so the matrices compare equal in the test.)
 - Update the module header comment: ten → thirteen instanced meshes.
 
-- [ ] **Step 4: Update test 10's crowd-mesh count check in `tools/e2e/groups/03-crowd.mjs`**
+- [x] **Step 4: Update test 10's crowd-mesh count check in `tools/e2e/groups/03-crowd.mjs`**
 
 Replace the check body with:
 
@@ -340,13 +361,13 @@ Replace the check body with:
       );
 ```
 
-- [ ] **Step 5: Run the focused tests to verify they pass**
+- [x] **Step 5: Run the focused tests to verify they pass**
 
 Run: `node tools/test-npc-loot.mjs --only "test 38"` → Expected PASS.
 Run: `node tools/test-npc-loot.mjs --only "test 10"` → Expected PASS (test 10, 10a, 10b names as present).
 Run: `node tools/test-npc-loot.mjs --only "test 32"` → Expected PASS (the cig count 168 is unchanged).
 
-- [ ] **Step 6: Run the full suite and commit**
+- [x] **Step 6: Run the full suite and commit**
 
 Run: `node tools/test-npc-loot.mjs` → Expected `PASS: all checks passed`.
 
@@ -367,7 +388,7 @@ git commit -m "feat: give the crowd faces, hands and shoes"
 - Consumes: `mergeGeometries` from `game/src/geo.js`; `officer.group`, `officer.head` (the head mesh), `police.spawnOfficerAt(x, z, yaw, callsign)`.
 - Produces: `officer.head` — the merged head mesh (sphere + ears + nose, officer's skin material, geometry in mesh-local coordinates centred on the head, `head.position.y === 1.74`); `officer.cap` — the cap mesh reference (`position.y === 1.9`, height 0.13); `officer.anatomy` — a `THREE.Mesh` child of `officer.group` with vertex-baked colours, geometry in officer-group-local coordinates (mesh position 0), containing face features, hands and shoes.
 
-- [ ] **Step 1: Write the failing test group (test 39)**
+- [x] **Step 1: Write the failing test group (test 39)**
 
 Append to `tools/e2e/groups/12-character-anatomy.mjs`:
 
@@ -422,12 +443,12 @@ Append to `tools/e2e/groups/12-character-anatomy.mjs`:
   },
 ```
 
-- [ ] **Step 2: Run the focused test to verify it fails**
+- [x] **Step 2: Run the focused test to verify it fails**
 
 Run: `node tools/test-npc-loot.mjs --only "test 39"`
 Expected: FAIL — `officer.anatomy` undefined, head geometry is the bare 0.34-wide sphere.
 
-- [ ] **Step 3: Implement in `game/src/police-units.js`**
+- [x] **Step 3: Implement in `game/src/police-units.js`**
 
 - Add `import { mergeGeometries } from './geo.js';`.
 - **Head**: in `build()`, replace the `head` sphere mesh with a merged geometry in mesh-local coordinates (centred on the head origin, `head.position.set(0, 1.74, 0)`, skin material): sphere `SphereGeometry(0.17, 10, 8)` + ears `SphereGeometry(0.028, 5, 4)` translated `(±0.19, 0, 0)` + nose `BoxGeometry(0.034, 0.045, 0.05)` translated `(0, -0.01, 0.165)`. Keep `this.head = head`, keep the cap, brim and badge (they sit above/around the head and stay) and add `this.cap = cap`.
@@ -438,11 +459,11 @@ Expected: FAIL — `officer.anatomy` undefined, head geometry is the bare 0.34-w
   - `castShadow = true`; `computeBoundingBox()`.
 - `muzzle` and all behaviour unchanged.
 
-- [ ] **Step 4: Run the focused test to verify it passes**
+- [x] **Step 4: Run the focused test to verify it passes**
 
 Run: `node tools/test-npc-loot.mjs --only "test 39"` → Expected PASS.
 
-- [ ] **Step 5: Run the full suite and commit**
+- [x] **Step 5: Run the full suite and commit**
 
 Run: `node tools/test-npc-loot.mjs` → Expected `PASS: all checks passed` (includes test 6 and 4 officer tests).
 
@@ -463,7 +484,7 @@ git commit -m "feat: give foot officers faces, hands and shoes"
 - Consumes: `mergeGeometries` from `game/src/geo.js`; `missions.spawnStagedEnemy(x, z)`; `Thug.head` (group, torso-local y 0.73), `Thug.torso` (y 0.99), `Thug.group`.
 - Produces: `thug.headMesh` — merged head mesh (skull sphere + ears + nose, Thug's skin material, mesh-local coordinates; `headMesh.position.y = 0.12`), replacing the `skull` mesh; `thug.hair` — the hair cap mesh (name kept as a reference); `thug.anatomy` — a `THREE.Mesh` child of `thug.group` with vertex-baked colours, geometry in root-local coordinates (mesh position 0), containing face features and hands (the Thug's dark shoe boxes on the knees stay where they are).
 
-- [ ] **Step 1: Write the failing test group (test 40)**
+- [x] **Step 1: Write the failing test group (test 40)**
 
 Append to `tools/e2e/groups/12-character-anatomy.mjs`:
 
@@ -518,12 +539,12 @@ Append to `tools/e2e/groups/12-character-anatomy.mjs`:
   },
 ```
 
-- [ ] **Step 2: Run the focused test to verify it fails**
+- [x] **Step 2: Run the focused test to verify it fails**
 
 Run: `node tools/test-npc-loot.mjs --only "test 40"`
 Expected: FAIL — no `thug.anatomy`/`thug.headMesh`, head is the bare sphere, hairline low.
 
-- [ ] **Step 3: Implement in `game/src/missions-actor.js`**
+- [x] **Step 3: Implement in `game/src/missions-actor.js`**
 
 - Add `import { mergeGeometries } from './geo.js';`.
 - **Head mesh**: replace the `skull` mesh with a merged geometry in mesh-local coordinates (skin material, `position.y = 0.12`): sphere `SphereGeometry(0.165, 12, 9)` scaled `(0.93, 1.05, 0.92)`; ears `SphereGeometry(0.03, 5, 4)` translated `(±0.18, 0, 0)`; nose `BoxGeometry(0.034, 0.045, 0.05)` translated `(0, -0.01, 0.17)`. Store as `this.headMesh = headMesh` (child of `this.head`), `headMesh.castShadow = true`.
@@ -534,11 +555,11 @@ Expected: FAIL — no `thug.anatomy`/`thug.headMesh`, head is the bare sphere, h
   - `castShadow = true`; `computeBoundingBox()`.
 - Keep `Thug.headY`, `chestY`, the gun, the legs and the dark shoe boxes unchanged.
 
-- [ ] **Step 4: Run the focused test to verify it passes**
+- [x] **Step 4: Run the focused test to verify it passes**
 
 Run: `node tools/test-npc-loot.mjs --only "test 40"` → Expected PASS.
 
-- [ ] **Step 5: Run the full suite and commit**
+- [x] **Step 5: Run the full suite and commit**
 
 Run: `node tools/test-npc-loot.mjs` → Expected `PASS: all checks passed` (includes test 5, 6 and the mission-crew tests).
 
@@ -561,7 +582,7 @@ git commit -m "feat: give mission enforcers faces, hands and a raised hairline"
 - Consumes: the running game's title DOM `.title-side strong`; `node tools/capture.mjs --perf`, `node tools/capture-media.mjs`, `node tools/test-npc-loot.mjs`, `MAKEFUN_OUTPUT_DIR=out node main.ts --check`.
 - Produces: `Build 1.0.1` in the title panel; test 41; updated docs and media.
 
-- [ ] **Step 1: Write the failing test group (test 41)**
+- [x] **Step 1: Write the failing test group (test 41)**
 
 Append to `tools/e2e/groups/12-character-anatomy.mjs`:
 
@@ -583,28 +604,28 @@ Append to `tools/e2e/groups/12-character-anatomy.mjs`:
   },
 ```
 
-- [ ] **Step 2: Run the focused test to verify it fails**
+- [x] **Step 2: Run the focused test to verify it fails**
 
 Run: `node tools/test-npc-loot.mjs --only "test 41"`
 Expected: FAIL — label is `Build 1.0`.
 
-- [ ] **Step 3: Bump the build text**
+- [x] **Step 3: Bump the build text**
 
 In `game/index.html` change `<span><strong>Build 1.0</strong> · The Solano story</span>` to `<span><strong>Build 1.0.1</strong> · The Solano story</span>`.
 
 In `docs/guide/building.md` (publishing section), add one line: bump the `Build x.y.z` text in `game/index.html` (patch level +1, e.g. `1.0` → `1.0.1`) on every published wave.
 
-- [ ] **Step 4: Run the focused test to verify it passes**
+- [x] **Step 4: Run the focused test to verify it passes**
 
 Run: `node tools/test-npc-loot.mjs --only "test 41"` → Expected PASS.
 
-- [ ] **Step 5: Regenerate media and measure performance**
+- [x] **Step 5: Regenerate media and measure performance**
 
 Run: `node tools/capture.mjs --perf` → Expected: the four screenshots + two gallery stills regenerate (1280×720, ≤ 256 KiB each), printed draw calls and medians inside the ceilings (chase ≤ 430, blockade ≤ 430, mall ≤ 260, title ≤ 380, station ≤ 290; heist ≤ 430); no console errors.
 Run: `node tools/capture-media.mjs` → Expected: `docs/media/overview.gif` and `docs/media/combat.jpg` re-recorded without errors.
 Look at `screenshots/3-mission.jpg` and `docs/media/station.jpg` (Read the images) to confirm faces/hands are visible and nothing is broken.
 
-- [ ] **Step 6: Update the docs**
+- [x] **Step 6: Update the docs**
 
 - `docs/guide/city.md`: the "ten instanced meshes (eight body parts, a shopping bag and a cigarette…)" paragraph → thirteen instanced meshes (eight body parts, a face, hands, shoes, a shopping bag and a cigarette shown only while a smoker's hand is up); add a sentence that every pedestrian, officer and enforcer carries eyes, brows, nose, mouth, ears, hands and shoes; update the draw-call numbers to the measured ones.
 - `docs/guide/source-map.md`: update the `humanoid.js`, `traffic-crowd.js`, `police-units.js` and `missions-actor.js` rows to mention the faces, hands and shoes.
@@ -612,7 +633,7 @@ Look at `screenshots/3-mission.jpg` and `docs/media/station.jpg` (Read the image
 - `README.md`: update the E2E count (`517` → the new total).
 - `docs/superpowers/specs/2026-12-18-character-anatomy-design.md`: set the status line to implemented with the measured evidence.
 
-- [ ] **Step 7: Run the full gates and commit**
+- [x] **Step 7: Run the full gates and commit**
 
 Run: `node tools/test-npc-loot.mjs` → Expected `PASS: all checks passed` with the new total.
 Run: `node --test test/fuel.test.mjs test/loot.test.mjs test/radio.test.mjs test/lanes.test.mjs test/routing.test.mjs` → Expected 27 pass.
