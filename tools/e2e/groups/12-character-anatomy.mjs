@@ -188,8 +188,27 @@ export const groups = [
         JSON.stringify({ mesh: Boolean(anatomy?.isMesh), parent: anatomy?.parent === officer.group, vertexColors: anatomy?.material?.vertexColors }));
       if (anatomy) {
         const box = bounds(anatomy.geometry);
-        check('test 39: the anatomy mesh spans the face, the arm ends and the feet',
-          box.maxY > 1.7 && box.maxZ > 0.14 && box.minY < 0.15 && box.width > 0.6, JSON.stringify(box));
+        check('test 39: the anatomy mesh spans the face and the arm ends',
+          box.maxY > 1.7 && box.maxZ > 0.25 && box.minY < 1.1 && box.width > 0.6, JSON.stringify(box));
+        const handRegion = (sign) => {
+          const pos = anatomy.geometry.attributes.position;
+          let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity, count = 0;
+          for (let i = 0; i < pos.count; i += 1) {
+            const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+            if (sign * x < 0.2 || y > 1.2) continue;
+            count += 1;
+            if (x < minX) minX = x; if (x > maxX) maxX = x;
+            if (y < minY) minY = y; if (y > maxY) maxY = y;
+            if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+          }
+          return { count, minX, maxX, minY, maxY, minZ, maxZ };
+        };
+        const right = handRegion(1), left = handRegion(-1);
+        check('test 39: both hands sit at the real arm ends, not floating',
+          right.count > 0 && left.count > 0
+            && right.minY > 1.0 && right.maxY < 1.16 && right.minZ > 0.26 && right.maxZ < 0.40 && right.minX > 0.2 && right.maxX < 0.34
+            && left.minY > 1.0 && left.maxY < 1.16 && left.minZ > 0.26 && left.maxZ < 0.40 && left.minX > -0.34 && left.maxX < -0.2,
+          JSON.stringify({ right, left }));
       }
       const head = officer.head;
       const headBox = head?.isMesh ? bounds(head.geometry) : null;
@@ -199,6 +218,13 @@ export const groups = [
       const capBottom = (cap?.position?.y ?? 0) - 0.065;
       check('test 39: the officer cap sits above the face', Boolean(cap) && capBottom > 1.8,
         JSON.stringify({ capY: cap?.position?.y, capBottom }));
+      const legBoxes = (officer.legs ?? []).map((pivot) => {
+        const leg = pivot.children.find((child) => child.isMesh && child.geometry?.attributes?.position);
+        return leg ? bounds(leg.geometry) : null;
+      });
+      check('test 39: the shoes ride on both leg pivots',
+        legBoxes.length === 2 && legBoxes.every((b) => b && b.minY < -0.88 && b.maxZ > 0.15 && b.height > 0.88),
+        JSON.stringify(legBoxes));
       return results;
     },
   },
