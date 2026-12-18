@@ -228,4 +228,60 @@ export const groups = [
       return results;
     },
   },
+  {
+    name: 'test 40: mission enforcers have complete faces and hands',
+    shot: 'street',
+    body: function thugAnatomy() {
+      const results = [];
+      const check = (name, ok, detail = '') => {
+        results.push({ name, ok: ok === true, detail: ok === true ? '' : String(detail || '') });
+      };
+      const bounds = (geometry) => {
+        const pos = geometry.attributes.position;
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        for (let i = 0; i < pos.count; i += 1) {
+          const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+          if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+        }
+        return { minX, maxX, minY, maxY, minZ, maxZ, width: maxX - minX, height: maxY - minY, depth: maxZ - minZ };
+      };
+      const neon = window.__neon;
+      const missions = neon?.debug?.missions;
+      const player = neon?.debug?.player;
+      check('test 40: mission hooks are exposed', Boolean(missions && typeof missions.spawnStagedEnemy === 'function' && player));
+      if (!missions || !player) return results;
+      const thug = missions.spawnStagedEnemy(player.position.x + 7, player.position.z + 1);
+      check('test 40: an enforcer spawns', Boolean(thug));
+      if (!thug) return results;
+      const anatomy = thug.anatomy;
+      check('test 40: the enforcer has a merged vertex-coloured anatomy mesh on its head',
+        anatomy?.isMesh === true && anatomy.parent === thug.head && anatomy.material?.vertexColors === true
+          && anatomy.geometry.attributes.color != null,
+        JSON.stringify({ mesh: Boolean(anatomy?.isMesh), parent: anatomy?.parent === thug.head, vertexColors: anatomy?.material?.vertexColors }));
+      if (anatomy) {
+        const box = bounds(anatomy.geometry);
+        check('test 40: the anatomy face sits on the front of the head',
+          box.maxY > 0.15 && box.maxZ > 0.14 && box.minY < 0.1 && box.width > 0.15, JSON.stringify(box));
+      }
+      const armBoxes = [thug.arms?.left, thug.arms?.right].map((arm) => {
+        const mesh = arm?.elbow?.children?.find((child) => child.isMesh && child.geometry?.attributes?.position);
+        if (!mesh) return null;
+        return { ...bounds(mesh.geometry), color: mesh.geometry.attributes.color != null, parent: mesh.parent === arm.elbow };
+      });
+      check('test 40: both forearms carry hands attached to the elbow pivots',
+        armBoxes.length === 2 && armBoxes.every((b) => b && b.parent && b.color && b.minY < -0.33 && b.height > 0.33),
+        JSON.stringify(armBoxes));
+      const headMesh = thug.headMesh;
+      const headBox = headMesh?.isMesh ? bounds(headMesh.geometry) : null;
+      check('test 40: the enforcer head mesh carries two ears',
+        Boolean(headBox) && headBox.width > 0.36, JSON.stringify(headBox));
+      const hair = thug.hair;
+      const hairBox = hair?.geometry ? bounds(hair.geometry) : null;
+      const hairLow = hairBox ? hairBox.minY * (hair.scale?.y ?? 1) + (hair.position?.y ?? 0) : 0;
+      check('test 40: the enforcer hairline is raised above the face', Boolean(hairBox) && hairLow > 0.2, JSON.stringify({ hairLow }));
+      return results;
+    },
+  },
 ];
