@@ -122,8 +122,8 @@ export const groups = [
           && scaleAt('shoes', s * 2) > 0.1 && scaleAt('shoes', s * 2 + 1) > 0.1,
         JSON.stringify({ face: scaleAt('face', s), handL: scaleAt('hands', s * 2), handR: scaleAt('hands', s * 2 + 1), shoeL: scaleAt('shoes', s * 2), shoeR: scaleAt('shoes', s * 2 + 1) }));
       check('test 38: the face, hands and shoes follow the head, arms and legs',
-        same('face', s, 'head', s) && same('hands', s * 2, 'armLeft', s) && same('hands', s * 2 + 1, 'armRight', s)
-          && same('shoes', s * 2, 'legLeft', s) && same('shoes', s * 2 + 1, 'legRight', s));
+        same('face', s, 'head', s) && same('hands', s * 2, 'forearmLeft', s) && same('hands', s * 2 + 1, 'forearmRight', s)
+          && same('shoes', s * 2, 'shinLeft', s) && same('shoes', s * 2 + 1, 'shinRight', s));
 
       ped.sitting = true;
       crowd.write(ped);
@@ -293,9 +293,9 @@ export const groups = [
         results.push({ name, ok: ok === true, detail: ok === true ? '' : String(detail || '') });
       };
       const label = document.querySelector('.title-side strong')?.textContent ?? '';
-      check('test 41: the title shows Build 1.0.5', label === 'Build 1.0.5', label);
-      const html = document.documentElement.innerHTML.includes('Build 1.0.5');
-      check('test 41: the served page carries Build 1.0.5', html, label);
+      check('test 41: the title shows Build 1.0.6', label === 'Build 1.0.6', label);
+      const html = document.documentElement.innerHTML.includes('Build 1.0.6');
+      check('test 41: the served page carries Build 1.0.6', html, label);
       return results;
     },
   },

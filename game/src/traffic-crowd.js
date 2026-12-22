@@ -1,7 +1,9 @@
-// The pedestrian renderer: thirteen instanced meshes (torso, head, hair, face,
-// arms, hands, legs, shoes, hat, bag, cigarette) sharing one fixed 168-slot
-// pool, so any number of live walkers still costs thirteen draw calls. Hands
-// and shoes are paired: two instances per pedestrian (left then right).
+// The pedestrian renderer: instanced meshes (torso, head, hair, face, upper
+// arms, forearms, hands, thighs, shins, shoes, hat, bag, cigarette, phone)
+// sharing one fixed 168-slot pool, so any number of live walkers costs the
+// same handful of draw calls. Split limbs give real elbow and knee bends,
+// which is what makes seated poses read as sitting instead of levitating.
+// Hands and shoes are paired: two instances per pedestrian (left then right).
 // Traffic owns the slots and simulation; this module only writes matrices and
 // colours.
 
@@ -52,16 +54,18 @@ export class Crowd {
       { geometry: new THREE.BoxGeometry(0.06, 0.014, 0.012), matrix: new THREE.Matrix4().makeTranslation(0, 0.105, 0.138), color: 0x7c3a3f },
     ]);
     faceGeometry.computeBoundingBox();
-    const armGeometry = limbGeometry(0.068, 0.05, 0.49);
+    const armGeometry = limbGeometry(0.068, 0.054, 0.27);
+    const forearmGeometry = limbGeometry(0.054, 0.042, 0.24);
     // One hand (palm + thumb) at the arm tip in the arm's own frame.
     const handGeometry = mergeGeometries([
-      { geometry: new THREE.BoxGeometry(0.05, 0.07, 0.035), matrix: new THREE.Matrix4().makeTranslation(0, -0.5, 0.01) },
-      { geometry: new THREE.BoxGeometry(0.016, 0.03, 0.018), matrix: new THREE.Matrix4().makeTranslation(0.03, -0.49, 0.01) },
+      { geometry: new THREE.BoxGeometry(0.05, 0.07, 0.035), matrix: new THREE.Matrix4().makeTranslation(0, -0.26, 0.01) },
+      { geometry: new THREE.BoxGeometry(0.016, 0.03, 0.018), matrix: new THREE.Matrix4().makeTranslation(0.03, -0.25, 0.01) },
     ]);
-    const legGeometry = limbGeometry(0.086, 0.06, 0.78, 1.15);
+    const thighGeometry = limbGeometry(0.09, 0.07, 0.42, 1.15);
+    const shinGeometry = limbGeometry(0.07, 0.052, 0.38, 1.13);
     // One shoe (upper + sole) at the foot in the leg's own frame.
     const shoeGeo = shoeGeometry(0.155, 0.12, 0.28);
-    shoeGeo.translate(0, -0.815, 0.045);
+    shoeGeo.translate(0, -0.415, 0.045);
     const hatGeometry = new THREE.CylinderGeometry(0.15, 0.185, 0.1, 8);
     hatGeometry.translate(0, 0.05, 0);
     // A shopping bag hangs from the right hand on the walk to the food court.
@@ -69,6 +73,11 @@ export class Crowd {
     // A lit cigarette in the right hand; the tip points forward and slightly up.
     const cigGeometry = new THREE.BoxGeometry(0.03, 0.03, 0.12);
     cigGeometry.translate(0, 0, 0.06);
+    // A phone held in both hands: dark slab with a lit screen facing up.
+    const phoneGeometry = mergeGeometries([
+      { geometry: new THREE.BoxGeometry(0.085, 0.016, 0.17), color: 0x14121c },
+      { geometry: new THREE.BoxGeometry(0.074, 0.006, 0.155), matrix: new THREE.Matrix4().makeTranslation(0, 0.01, 0), color: 0xbfe8ff },
+    ]);
 
     const makeMaterial = (roughness, metalness = 0.02) => new THREE.MeshStandardMaterial({ roughness, metalness });
     const materials = {
@@ -91,13 +100,18 @@ export class Crowd {
       face: [faceGeometry, materials.face],
       armLeft: [armGeometry, materials.arm],
       armRight: [armGeometry, materials.arm],
+      forearmLeft: [forearmGeometry, materials.arm],
+      forearmRight: [forearmGeometry, materials.arm],
       hands: [handGeometry, materials.hand],
-      legLeft: [legGeometry, materials.leg],
-      legRight: [legGeometry, materials.leg],
+      thighLeft: [thighGeometry, materials.leg],
+      thighRight: [thighGeometry, materials.leg],
+      shinLeft: [shinGeometry, materials.leg],
+      shinRight: [shinGeometry, materials.leg],
       shoes: [shoeGeo, materials.shoe],
       hat: [hatGeometry, materials.hat],
       bag: [bagGeometry, materials.bag],
       cig: [cigGeometry, new THREE.MeshBasicMaterial({ color: 0xffcf8a })],
+      phone: [phoneGeometry, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })],
     };
 
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -131,10 +145,12 @@ export class Crowd {
 
   setColors(slot, spec) {
     this.meshes.torso.setColorAt(slot, this._color.setHex(spec.cloth));
-    this.meshes.armLeft.setColorAt(slot, this._color.setHex(spec.cloth).multiplyScalar(0.86));
-    this.meshes.armRight.setColorAt(slot, this._color.setHex(spec.cloth).multiplyScalar(0.86));
-    this.meshes.legLeft.setColorAt(slot, this._color.setHex(spec.pants));
-    this.meshes.legRight.setColorAt(slot, this._color.setHex(spec.pants));
+    for (const name of ['armLeft', 'armRight', 'forearmLeft', 'forearmRight']) {
+      this.meshes[name].setColorAt(slot, this._color.setHex(spec.cloth).multiplyScalar(0.86));
+    }
+    for (const name of ['thighLeft', 'thighRight', 'shinLeft', 'shinRight']) {
+      this.meshes[name].setColorAt(slot, this._color.setHex(spec.pants));
+    }
     this.meshes.head.setColorAt(slot, this._color.setHex(spec.skin));
     this.meshes.hair.setColorAt(slot, this._color.setHex(spec.hair));
     this.meshes.face.setColorAt(slot, this._color.setHex(0xffffff));
@@ -172,34 +188,91 @@ export class Crowd {
     this._scale.set(scale, scale, scale);
     this._base.compose(this._position, this._quaternion, this._scale);
 
-    const swing = seated ? 0 : Math.sin(ped.phase) * 0.6 * ped.motion;
-    const arms = swing * 0.78;
-    // A seated body drops to chair height, thighs forward and hands on the
-    // knees. Standing keeps the original walk pose.
-    this.writePart('torso', slot, 0, seated ? 0.62 : 0.84, 0, 0.04);
-    this.writePart('head', slot, 0, seated ? 1.08 : 1.36, 0, 0);
-    this.writePart('hair', slot, 0, seated ? 1.09 : 1.37, 0, 0);
-    this.writePart('face', slot, 0, seated ? 1.08 : 1.36, 0, 0);
-    this.writePart('legLeft', slot, 0.102, seated ? 0.62 : 0.83, 0, seated ? -1.36 : swing);
-    this.writePart('legRight', slot, -0.102, seated ? 0.62 : 0.83, 0, seated ? -1.36 : -swing);
-    this.writePart('shoes', slot * 2, 0.102, seated ? 0.62 : 0.83, 0, seated ? -1.36 : swing);
-    this.writePart('shoes', slot * 2 + 1, -0.102, seated ? 0.62 : 0.83, 0, seated ? -1.36 : -swing);
-    this.writePart('armLeft', slot, 0.262, seated ? 1.04 : 1.3, 0, seated ? -0.52 : -arms);
-    this.writePart('armRight', slot, -0.262, seated ? 1.04 : 1.3, 0, seated ? -0.52 : arms);
-    this.writePart('hands', slot * 2, 0.262, seated ? 1.04 : 1.3, 0, seated ? -0.52 : -arms);
-    this.writePart('hands', slot * 2 + 1, -0.262, seated ? 1.04 : 1.3, 0, seated ? -0.52 : arms);
+    // Deterministic per-person variety: some sitters scroll a phone, some
+    // rest hands on thighs, leg spread and slouch vary by slot.
+    const variant = (slot * 37) % 10;
+    const onPhone = seated && variant < 4;
+    const spread = 0.09 + (variant % 3) * 0.025;
+    const slouch = seated ? 0.05 + (variant % 4) * 0.022 : 0.04;
+    const headPitch = onPhone ? 0.42 : seated ? 0.1 : 0;
+    const hipY = seated ? 0.56 : 0.83;
+    const shoulderY = seated ? 1.02 : 1.3;
+
+    this.writePart('torso', slot, 0, seated ? 0.56 : 0.84, seated ? -0.03 : 0, slouch);
+    const headY = seated ? 1.06 : 1.36;
+    const headZ = seated ? 0.02 : 0;
+    this.writePart('head', slot, 0, headY, headZ, headPitch);
+    this.writePart('hair', slot, 0, headY + 0.01, headZ, headPitch);
+    this.writePart('face', slot, 0, headY, headZ, headPitch);
+
+    // Legs with a real knee: thigh from the hip, shin and shoe chained from
+    // the knee point, so a seated shin drops to a flat foot on the floor.
+    for (const side of [1, -1]) {
+      const name = side > 0 ? 'Left' : 'Right';
+      const phase = ped.phase + (side > 0 ? 0 : Math.PI);
+      const thighAngle = seated
+        ? -1.42 + (side > 0 ? 0 : 0.07)
+        : Math.sin(phase) * 0.6 * ped.motion;
+      const kneeBend = seated
+        ? 1.34 + (side > 0 ? 0 : -0.1)
+        : Math.max(0, Math.sin(phase + 0.8)) * 0.75 * ped.motion;
+      const hipX = side * (seated ? spread : 0.102);
+      this.writePart(`thigh${name}`, slot, hipX, hipY, 0, thighAngle);
+      const kneeY = hipY - Math.cos(thighAngle) * 0.42;
+      const kneeZ = -Math.sin(thighAngle) * 0.42;
+      const shinAngle = thighAngle + kneeBend;
+      this.writePart(`shin${name}`, slot, hipX, kneeY, kneeZ, shinAngle);
+      this.writePart('shoes', slot * 2 + (side > 0 ? 0 : 1), hipX, kneeY, kneeZ, shinAngle);
+    }
+
+    // Arms with a real elbow. Walking swings from the shoulder with a soft
+    // elbow; seated hands rest on the thighs, or both come together in the
+    // lap holding a phone with the head bowed over it.
+    for (const side of [1, -1]) {
+      const name = side > 0 ? 'Left' : 'Right';
+      const phase = ped.phase + (side > 0 ? Math.PI : 0);
+      let shoulderAngle;
+      let elbowBend;
+      let shoulderX = side * 0.262;
+      if (onPhone) {
+        shoulderAngle = -0.34;
+        elbowBend = -1.18;
+        shoulderX = side * 0.21;
+      } else if (seated) {
+        shoulderAngle = -0.3;
+        elbowBend = -0.72;
+      } else {
+        shoulderAngle = Math.sin(phase) * 0.47 * ped.motion;
+        elbowBend = -0.22 - Math.max(0, Math.sin(phase)) * 0.3 * ped.motion;
+      }
+      this.writePart(`arm${name}`, slot, shoulderX, shoulderY, 0, shoulderAngle);
+      const elbowY = shoulderY - Math.cos(shoulderAngle) * 0.27;
+      const elbowZ = -Math.sin(shoulderAngle) * 0.27;
+      const forearmAngle = shoulderAngle + elbowBend;
+      this.writePart(`forearm${name}`, slot, shoulderX, elbowY, elbowZ, forearmAngle);
+      this.writePart('hands', slot * 2 + (side > 0 ? 0 : 1), shoulderX, elbowY, elbowZ, forearmAngle);
+    }
+
+    if (onPhone) {
+      // Between the hands, screen tilted up toward the bowed head, with a
+      // faint thumb-scroll bob from the walk phase clock.
+      const tap = Math.sin(ped.phase * 3.1) * 0.004;
+      this.writePart('phone', slot, 0, 0.74 + tap, 0.34, -0.5);
+    } else {
+      this.meshes.phone.setMatrixAt(slot, this.zero);
+    }
     if (ped.hat) {
-      this.writePart('hat', slot, 0, seated ? 1.3 : 1.61, 0, 0);
+      this.writePart('hat', slot, 0, seated ? 1.28 : 1.61, headZ, headPitch);
     } else {
       this.meshes.hat.setMatrixAt(slot, this.zero);
     }
     if (ped.bag) {
-      this.writePart('bag', slot, -0.32, seated ? 0.7 : 0.82, 0.08, 0);
+      this.writePart('bag', slot, -0.32, seated ? 0.66 : 0.82, 0.08, 0);
     } else {
       this.meshes.bag.setMatrixAt(slot, this.zero);
     }
     if (ped.smoking) {
-      this.writePart('cig', slot, -0.30, seated ? 1.02 : 1.24, 0.16, -0.35);
+      this.writePart('cig', slot, -0.30, seated ? 0.98 : 1.24, 0.16, -0.35);
     } else {
       this.meshes.cig.setMatrixAt(slot, this.zero);
     }

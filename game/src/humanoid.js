@@ -247,6 +247,21 @@ export class Humanoid {
     grip.rotation.z = 0.2;
     this.torso.add(grip);
 
+    // Phone for seated idle: dark slab, lit screen, held in both hands.
+    this.phone = new THREE.Group();
+    const phoneBody = box(0.085, 0.17, 0.014, dark, 0, 0, 0);
+    const phoneScreen = new THREE.Mesh(
+      new THREE.BoxGeometry(0.074, 0.155, 0.004),
+      new THREE.MeshBasicMaterial({ color: 0xbfe8ff, toneMapped: false }),
+    );
+    phoneScreen.position.z = 0.009;
+    this.phone.add(phoneBody, phoneScreen);
+    this.phone.position.set(0, 0.02, 0.34);
+    this.phone.rotation.x = -0.55;
+    this.phone.visible = false;
+    this.torso.add(this.phone);
+    this.seatedTime = 0;
+
     this.group.traverse((object) => {
       if (object.isMesh) {
         object.castShadow = true;
@@ -326,28 +341,46 @@ export class Humanoid {
     this.head.rotation.x = -stride * 0.04 + Math.sin(this.phase * 0.5) * 0.012;
     this.head.rotation.y = Math.sin(this.idleTime * 0.42) * 0.055 * (1 - clamp(this.motion, 0, 1));
 
-    // Seated: thighs forward and shins down, hands resting on the knees, and
-    // the whole rig lowered so the hips land on a ~0.6 m seat with the feet on
-    // the ground. This runs last so it wins over walk, aim and melee.
+    // Seated naturally: hips on a ~0.56 m seat, thighs sloping slightly
+    // down to the knees, shins dropping to flat feet, a soft slouch, and
+    // after a moment both hands come together over a phone with the head
+    // bowed and a faint thumb-scroll bob. Runs last, wins over walk/aim.
     if (this.seated) {
+      this.seatedTime += dt;
+      const phoneBlend = clamp((this.seatedTime - 2.2) / 0.9, 0, 1);
+      const ease = phoneBlend * phoneBlend * (3 - 2 * phoneBlend);
       this.group.position.y = -0.36;
-      this.legs.left.hipPivot.rotation.x = -1.5;
-      this.legs.right.hipPivot.rotation.x = -1.5;
-      this.legs.left.kneePivot.rotation.x = 1.42;
-      this.legs.right.kneePivot.rotation.x = 1.42;
-      this.arms.left.shoulderPivot.rotation.x = -0.62;
-      this.arms.right.shoulderPivot.rotation.x = -0.62;
-      this.arms.left.shoulderPivot.rotation.z = 0.16;
-      this.arms.right.shoulderPivot.rotation.z = -0.16;
-      this.arms.left.elbowPivot.rotation.x = -0.56;
-      this.arms.right.elbowPivot.rotation.x = -0.56;
-      this.torso.position.y = this.baseTorsoY - 0.02;
-      this.torso.rotation.x = -0.04;
+      this.legs.left.hipPivot.rotation.x = -1.4;
+      this.legs.right.hipPivot.rotation.x = -1.33;
+      this.legs.left.hipPivot.rotation.z = 0.07;
+      this.legs.right.hipPivot.rotation.z = -0.1;
+      this.legs.left.kneePivot.rotation.x = 1.32;
+      this.legs.right.kneePivot.rotation.x = 1.22;
+      const lapShoulder = -0.3;
+      const lapElbow = -0.74;
+      const phoneShoulder = -0.36;
+      const phoneElbow = -1.22;
+      this.arms.left.shoulderPivot.rotation.x = lapShoulder + (phoneShoulder - lapShoulder) * ease;
+      this.arms.right.shoulderPivot.rotation.x = lapShoulder + (phoneShoulder - lapShoulder) * ease;
+      this.arms.left.shoulderPivot.rotation.z = 0.13 - 0.24 * ease;
+      this.arms.right.shoulderPivot.rotation.z = -0.13 + 0.24 * ease;
+      const tap = Math.sin(this.idleTime * 5.2) * 0.02 * ease;
+      this.arms.left.elbowPivot.rotation.x = lapElbow + (phoneElbow - lapElbow) * ease;
+      this.arms.right.elbowPivot.rotation.x = lapElbow + (phoneElbow - lapElbow) * ease + tap;
+      this.torso.position.y = this.baseTorsoY - 0.03 + breath;
+      this.torso.rotation.x = 0.07 + 0.09 * ease;
       this.torso.rotation.y = 0;
-      this.torso.rotation.z = 0;
-      this.head.rotation.x = 0.02;
+      this.torso.rotation.z = 0.015;
+      this.head.rotation.x = 0.08 + 0.34 * ease;
+      this.head.rotation.y = Math.sin(this.idleTime * 0.42) * 0.05 * (1 - ease);
+      this.phone.visible = ease > 0.55;
+      this.phone.position.y = 0.02 + Math.sin(this.idleTime * 5.2) * 0.003 * ease;
     } else {
       this.group.position.y = 0;
+      this.seatedTime = 0;
+      this.phone.visible = false;
+      this.legs.left.hipPivot.rotation.z = 0;
+      this.legs.right.hipPivot.rotation.z = 0;
     }
   }
 }
