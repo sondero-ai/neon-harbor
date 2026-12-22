@@ -4,6 +4,7 @@
 
 import * as THREE from '../vendor/three.module.js';
 import { mergeGeometries } from './geo.js';
+import { limbGeometry, shoeGeometry, torsoGeometry } from './body-geometry.js';
 
 const damp = THREE.MathUtils.damp;
 
@@ -51,11 +52,11 @@ export class Officer {
     this.group = new THREE.Group();
     this.group.name = 'harbor-pd-officer';
     const skin = rng.chance(0.5) ? materials.skin : materials.skinB;
-    const hips = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.2, 0.24), materials.navyDark);
+    const hips = new THREE.Mesh(torsoGeometry(0.37, 0.22, 0.26, 0.92), materials.navyDark);
     hips.position.y = 0.92;
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.56, 0.3), materials.navy);
+    const torso = new THREE.Mesh(torsoGeometry(0.54, 0.58, 0.32), materials.navy);
     torso.position.y = 1.28;
-    const vest = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.38, 0.34), materials.vest);
+    const vest = new THREE.Mesh(torsoGeometry(0.49, 0.4, 0.36, 0.94), materials.vest);
     vest.position.y = 1.32;
     const collar = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.09, 0.32), materials.navyDark);
     collar.position.y = 1.58;
@@ -117,7 +118,9 @@ export class Officer {
     // Both arms are held in a low ready position; the right hand carries the
     // sidearm so the silhouette says "police" at a glance.
     for (const side of [-1, 1]) {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.56, 0.17), materials.navyDark);
+      const armGeometry = limbGeometry(0.082, 0.058, 0.56);
+      armGeometry.translate(0, 0.28, 0);
+      const arm = new THREE.Mesh(armGeometry, materials.navyDark);
       arm.position.set(side * 0.31, 1.32, 0.12);
       arm.rotation.x = -0.72;
       arm.rotation.z = side * -0.12;
@@ -134,9 +137,8 @@ export class Officer {
       // Leg, shoe and sole merged in pivot-local coordinates so the shoe
       // swings with the animated leg pivot and still costs one mesh.
       const legGeometry = mergeGeometries([
-        { geometry: new THREE.BoxGeometry(0.16, 0.84, 0.19), matrix: new THREE.Matrix4().makeTranslation(0, -0.42, 0), color: 0x131d31 },
-        { geometry: new THREE.BoxGeometry(0.17, 0.09, 0.28), matrix: new THREE.Matrix4().makeTranslation(0, -0.84, 0.05), color: 0x141821 },
-        { geometry: new THREE.BoxGeometry(0.175, 0.03, 0.29), matrix: new THREE.Matrix4().makeTranslation(0, -0.88, 0.05), color: 0x0c0e14 },
+        { geometry: limbGeometry(0.094, 0.06, 0.84, 1.15), color: 0x131d31 },
+        { geometry: shoeGeometry(0.17, 0.12, 0.29), matrix: new THREE.Matrix4().makeTranslation(0, -0.845, 0.05), color: 0x141821 },
       ]);
       legGeometry.computeBoundingBox();
       const leg = new THREE.Mesh(legGeometry, materials.limb);
