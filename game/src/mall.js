@@ -137,25 +137,25 @@ export function buildMall(world) {
 
   // Exterior facade bands and glass storefronts, broken by the main door.
   for (const [x0, x1] of [[minX + 0.4, DOOR_LEFT - 0.3], [DOOR_RIGHT + 0.3, maxX - 0.4]]) {
-    addBox(glassParts, x1 - x0, 2.3, 0.08, (x0 + x1) / 2, 2.55, maxZ + 0.06, 0x6fd3d8, {});
+    addBox(glassParts, x1 - x0, 2.3, 0.08, (x0 + x1) / 2, 2.55, maxZ + 0.11, 0x6fd3d8, {});
     addBox(trimParts, x1 - x0, 0.18, 0.16, (x0 + x1) / 2, 1.28, maxZ + 0.1, 0x2a2230);
     addBox(trimParts, x1 - x0, 0.18, 0.16, (x0 + x1) / 2, 3.82, maxZ + 0.1, 0x2a2230);
   }
-  for (const x of [minX - 0.06, maxX + 0.06]) {
+  for (const x of [minX - 0.11, maxX + 0.11]) {
     addBox(glassParts, 0.08, 2.3, maxZ - minZ - 3, x, 2.55, 8, 0x6fd3d8, {});
   }
 
   // Upper exterior window band between the two floors, broken by mullions so
   // the second storey reads from the strip.
-  for (const z of [maxZ + 0.06, minZ - 0.06]) {
+  for (const z of [maxZ + 0.11, minZ - 0.11]) {
     addBox(glassParts, maxX - minX - 1.2, 2.0, 0.08, (minX + maxX) / 2, 6.0, z, 0x6fd3d8, {});
-    addBox(trimParts, maxX - minX + 0.4, 0.16, 0.14, (minX + maxX) / 2, 5.0, z + Math.sign(z - 8) * 0.03, 0x2a2230);
-    addBox(trimParts, maxX - minX + 0.4, 0.16, 0.14, (minX + maxX) / 2, 7.0, z + Math.sign(z - 8) * 0.03, 0x2a2230);
+    addBox(trimParts, maxX - minX + 0.4, 0.16, 0.14, (minX + maxX) / 2, 5.0, z + Math.sign(z - 8) * 0.1, 0x2a2230);
+    addBox(trimParts, maxX - minX + 0.4, 0.16, 0.14, (minX + maxX) / 2, 7.0, z + Math.sign(z - 8) * 0.1, 0x2a2230);
   }
-  for (const x of [minX - 0.06, maxX + 0.06]) {
+  for (const x of [minX - 0.11, maxX + 0.11]) {
     addBox(glassParts, 0.08, 2.0, maxZ - minZ - 4, x, 6.0, 8, 0x6fd3d8, {});
-    addBox(trimParts, 0.14, 0.16, maxZ - minZ - 3.6, x + Math.sign(x - 54) * 0.03, 5.0, 8, 0x2a2230);
-    addBox(trimParts, 0.14, 0.16, maxZ - minZ - 3.6, x + Math.sign(x - 54) * 0.03, 7.0, 8, 0x2a2230);
+    addBox(trimParts, 0.14, 0.16, maxZ - minZ - 3.6, x + Math.sign(x - 54) * 0.1, 5.0, 8, 0x2a2230);
+    addBox(trimParts, 0.14, 0.16, maxZ - minZ - 3.6, x + Math.sign(x - 54) * 0.1, 7.0, 8, 0x2a2230);
   }
   for (let x = 42; x <= 66; x += 4) {
     addBox(trimParts, 0.14, 2.1, 0.14, x, 6.0, maxZ + 0.09, 0x2a2230);
@@ -218,7 +218,7 @@ export function buildMall(world) {
   floor.receiveShadow = true;
   group.add(floor);
   // A wet-look centre runner inlaid down the hall.
-  addBox(trimParts, maxX - minX - 8, 0.02, 2.0, 54, floorY + 0.012, 8, 0x8d7a92);
+  addBox(trimParts, maxX - minX - 8, 0.02, 2.0, 54, floorY + 0.032, 8, 0x8d7a92);
 
   // ---------------------------------------------------------------- shops
   const signMeshes = [];
@@ -255,9 +255,15 @@ export function buildMall(world) {
       new THREE.PlaneGeometry(4.0, 1.16),
       new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }),
     );
-    if (north) sign.position.set(bx, 3.55, bz - 0.12);
-    else if (south) { sign.position.set(bx, 3.55, bz + 0.12); sign.rotation.y = Math.PI; }
-    else { sign.position.set(bx + 0.12, 3.55, bz); sign.rotation.y = Math.PI / 2; }
+    if (north) sign.position.set(bx, 3.55, bz - 0.22);
+    else if (south) { sign.position.set(bx, 3.55, bz + 0.22); sign.rotation.y = Math.PI; }
+    else { sign.position.set(bx + 0.22, 3.55, bz); sign.rotation.y = Math.PI / 2; }
+    // Soft spill so each sign lights the hall around it, not just itself.
+    world.glowField.add({
+      x: sign.position.x, y: 3.55, z: sign.position.z,
+      scaleX: 6.5, scaleY: 2.6,
+      color: Number(`0x${bay.color.slice(1)}`), brightness: 0.32,
+    });
     group.add(sign);
     signMeshes.push(sign);
     addBox(neonParts, west ? 0.13 : 4.2, 0.1, west ? 4.2 : 0.13, north ? bx : west ? bx + 0.14 : bx, 2.9, north ? bz - 0.14 : south ? bz + 0.14 : bz, bay.color ? Number(`0x${bay.color.slice(1)}`) : 0xffc95c);
@@ -283,7 +289,7 @@ export function buildMall(world) {
       toneMapped: false,
     }),
   );
-  foodSign.position.set(maxX - WALL - 0.08, 3.2, 8);
+  foodSign.position.set(maxX - WALL - 0.22, 3.2, 8);
   foodSign.rotation.y = -Math.PI / 2;
   group.add(foodSign);
 
@@ -377,6 +383,7 @@ export function buildMall(world) {
     basicMaterial(0xffffff, { vertexColors: true }),
   );
   group.add(neonMesh);
+  (world.neonMaterials ??= []).push(neonMesh.material);
 
   // The mall sign over the main entrance.
   const signTexture = makeSignTexture({
@@ -392,7 +399,8 @@ export function buildMall(world) {
     new THREE.PlaneGeometry(15, 3.4),
     new THREE.MeshBasicMaterial({ map: signTexture, toneMapped: false }),
   );
-  mallSign.position.set(54, 5.4, maxZ + 0.16);
+  mallSign.position.set(54, 5.4, maxZ + 0.24);
+  world.glowField.add({ x: 54, y: 5.4, z: maxZ + 0.7, scaleX: 19, scaleY: 5.5, color: 0xffc95c, brightness: 0.4 });
   group.add(mallSign);
 
   // ---------------------------------------------------------------- upper floor

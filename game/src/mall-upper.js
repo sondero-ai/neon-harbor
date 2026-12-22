@@ -411,6 +411,7 @@ export function buildMallUpper(world, group, bounds, { floorY = 0, ceilingY = 8.
   if (neonParts.length > 0) {
     const neonMesh = new THREE.Mesh(mergeGeometries(neonParts), basicMaterial(0xffffff, { vertexColors: true }));
     group.add(neonMesh);
+    (world.neonMaterials ??= []).push(neonMesh.material);
   }
 
   // One atrium light above the void, the only new light on the upper floor.
