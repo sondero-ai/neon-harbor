@@ -185,6 +185,18 @@ export class Hud {
       ctx.fillText('PARKING', toX((bounds.minX + bounds.maxX) / 2), toY(bounds.minZ - 8) + 3);
     }
 
+    // The Harbor Works yard on the south beach, labelled like the mall.
+    const harbor = WORLD.harbor;
+    ctx.fillStyle = 'rgba(63,224,207,0.18)';
+    ctx.fillRect(toX(harbor.minX), toY(harbor.minZ), (harbor.maxX - harbor.minX) * MAP_SCALE, (harbor.maxZ - harbor.minZ) * MAP_SCALE);
+    ctx.strokeStyle = 'rgba(63,224,207,0.75)';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(toX(harbor.minX) + 0.5, toY(harbor.minZ) + 0.5, (harbor.maxX - harbor.minX) * MAP_SCALE - 1, (harbor.maxZ - harbor.minZ) * MAP_SCALE - 1);
+    ctx.fillStyle = 'rgba(247,232,210,0.92)';
+    ctx.font = '700 9px "Bahnschrift", "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('HARBOR WORKS', toX((harbor.minX + harbor.maxX) / 2), toY((harbor.minZ + harbor.maxZ) / 2) + 3);
+
     // The waterline and a faint scan of city blocks over the whole map.
     ctx.strokeStyle = 'rgba(214, 244, 238, 0.28)';
     ctx.lineWidth = 2;

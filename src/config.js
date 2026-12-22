@@ -40,6 +40,14 @@ export const WORLD = {
     rampHalfWidth: 5.4,
   },
   sunDir: [-0.74, 0.31, 0.46],
+  /** Harbor Works container terminal: a concrete yard on the south beach. */
+  harbor: {
+    minX: -226,
+    maxX: -148,
+    minZ: 196,
+    maxZ: 238,
+    padY: 0.06,
+  },
 };
 
 export const PLAYER = {
@@ -425,6 +433,7 @@ function nearestRoad(value, roads) {
 
 /** The named street under the player, used by the HUD and minimap. */
 export function streetAt(x, z) {
+  if (x >= WORLD.harbor.minX && x <= WORLD.harbor.maxX && z >= WORLD.harbor.minZ && z <= WORLD.harbor.maxZ) return 'FREIGHT YARD';
   if (x < -144 && z > 20 && z < 130) return 'PIER 9 DECK';
   if (x < -144) return 'CASA LUNA DR';
   if (Math.abs(x) < 38 && Math.abs(z) < 38) return 'FOUNTAIN WALK';
@@ -467,6 +476,7 @@ export function roadHalf() {
 }
 
 export function districtAt(x, z) {
+  if (x >= WORLD.harbor.minX && x <= WORLD.harbor.maxX && z >= WORLD.harbor.minZ && z <= WORLD.harbor.maxZ) return 'Harbor Works';
   if (x < -144 && z > 20 && z < 130) return 'Pier 9';
   if (x < -144) return 'Casa Luna Beach';
   if (x > 196) return 'Foundry';

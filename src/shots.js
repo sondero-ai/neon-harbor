@@ -311,6 +311,24 @@ export const SHOTS = {
     objective: START_OBJECTIVE,
     toast: false,
   },
+  // The Harbor Works yard from its east gate: cranes, container stacks, the
+  // dispatch ring and the anchored cargo ship beyond the west fence.
+  harbor: {
+    name: 'harbor',
+    mode: 'playing',
+    time: 2.9,
+    prewarm: 70,
+    player: {
+      x: -152,
+      z: 215,
+      facing: -Math.PI / 2,
+      cameraYaw: Math.PI / 2,
+      cameraPitch: 0.2,
+      distance: 8.6,
+    },
+    objective: START_OBJECTIVE,
+    toast: false,
+  },
   // The Solano Fuel forecourt from the south crosswalk: the pump car and the
   // low-fuel car approaching up the service lane are both in frame.
   station: {

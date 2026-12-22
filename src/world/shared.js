@@ -8,6 +8,7 @@ import { CORE_BLOCK_CENTERS, WORLD } from '../config.js';
 export const ROAD_HALF = WORLD.roadWidth / 2;
 export const BLOCK_HALF = WORLD.blockSize / 2;
 export const DECK = WORLD.pier;
+export const HARBOR = WORLD.harbor;
 export const WATER_Y = -0.44;
 export const SUN_DIR = new THREE.Vector3(...WORLD.sunDir).normalize();
 export const UP = new THREE.Vector3(0, 1, 0);
