@@ -42,16 +42,19 @@ const ISLANDS = [
   { x: -100, z: -8 },
   { x: -100, z: 8 },
 ];
-// East columns stand on the median between the entry lane (x = -90.3) and
-// the exit lane (x = -94.2), never in a driving line.
+// East columns stand on the median between the exit lane (x = -90.3, road
+// side, north half) and the entry lane (x = -94.2, pump side, south half),
+// never in a driving line. The lanes are offset, not side-by-side for the
+// full forecourt: entering traffic swings west toward the pumps, leaving
+// traffic runs north beside the road and merges straight out.
 const COLUMNS = [
   { x: -107.5, z: -9 },
   { x: -107.5, z: 9 },
   { x: -92.25, z: -9 },
   { x: -92.25, z: 9 },
 ];
-const ENTRY_LANE_X = -90.3;
-const EXIT_LANE_X = -94.2;
+const ENTRY_LANE_X = -94.2;
+const EXIT_LANE_X = -90.3;
 const AIR_STAND = { x: -116, z: 13 };
 const CANOPY = { minX: -108, maxX: -92, minZ: -10, maxZ: 10, y: 4.7 };
 
@@ -114,8 +117,12 @@ export class GasStation {
     addBox(concrete, 39.6, 0.12, 39.6, -108, GROUND / 2 - 0.03, 0, 0x3d3946);
     // A lighter apron under the canopy and a darker service-lane band.
     addBox(concrete, 17.4, 0.012, 21.4, -100, GROUND + 0.006, 0, 0x4b4652);
-    addBox(concrete, 3.6, 0.014, 38.2, ENTRY_LANE_X, GROUND + 0.007, 0, 0x2f2b36);
-    addBox(concrete, 3.6, 0.014, 38.2, EXIT_LANE_X, GROUND + 0.007, 0, 0x35303e);
+    // Entry band on the south half, exit band on the north half, with a
+    // diagonal throat at each cut so the turn in and out flows.
+    addBox(concrete, 3.6, 0.014, 21, ENTRY_LANE_X, GROUND + 0.007, -8.5, 0x2f2b36);
+    addBox(concrete, 3.6, 0.014, 21, EXIT_LANE_X, GROUND + 0.007, 8.5, 0x35303e);
+    addBox(concrete, 5.2, 0.013, 3.6, -91.5, GROUND + 0.007, -16.5, 0x2f2b36, { ry: 0.5 });
+    addBox(concrete, 5.2, 0.013, 3.6, -89.5, GROUND + 0.007, 16.5, 0x35303e, { ry: -0.35 });
     // Raised median strip the east canopy columns stand on.
     addBox(concrete, 0.5, 0.09, 24, -92.25, GROUND + 0.045, 0, 0x6b6259);
     // The two curb cuts into the service lane are flush pads, not kerbs.
@@ -230,16 +237,17 @@ export class GasStation {
     // ---------------------------------------------------------------- paint
     // Separate entry and exit lanes: white edges, a yellow median line, and
     // northbound arrows in each lane so the one-way flow reads at a glance.
-    for (const x of [-88.55, -96.0]) {
-      addBox(paint, 0.09, 0.012, 37, x, GROUND + 0.016, 0, 0xd8cbb2);
-    }
+    // Lane edges only where each lane runs; the median line separates the
+    // offset halves through the middle of the forecourt.
+    addBox(paint, 0.09, 0.012, 20, -96.0, GROUND + 0.016, -8.5, 0xd8cbb2);
+    addBox(paint, 0.09, 0.012, 20, -88.55, GROUND + 0.016, 8.5, 0xd8cbb2);
     for (const x of [-92.45, -92.05]) {
-      addBox(paint, 0.07, 0.012, 37, x, GROUND + 0.016, 0, 0xd9b25e);
+      addBox(paint, 0.07, 0.012, 24, x, GROUND + 0.016, 0, 0xd9b25e);
     }
-    for (const z of [-15, -10, -5, 0]) {
+    for (const z of [-14, -9, -4]) {
       addArrow(paint, ENTRY_LANE_X, z, GROUND + 0.018);
     }
-    for (const z of [2, 7, 12, 16]) {
+    for (const z of [4, 9, 14]) {
       addArrow(paint, EXIT_LANE_X, z, GROUND + 0.018);
     }
     // Painted chevrons inside the forecourt cuts, not out on the road.
@@ -278,8 +286,8 @@ export class GasStation {
       group.add(decal);
       return decal;
     };
-    addPaintDecal('ENTER', 'solano-enter-decal', ENTRY_LANE_X, -16.5);
-    addPaintDecal('EXIT', 'solano-exit-decal', EXIT_LANE_X, 15);
+    addPaintDecal('ENTER', 'solano-enter-decal', ENTRY_LANE_X, -15.5);
+    addPaintDecal('EXIT', 'solano-exit-decal', EXIT_LANE_X, 15.5);
 
     // ---------------------------------------------------------------- merging
     const merge = (parts, meshMaterial, { cast = true, receive = true } = {}) => {
@@ -491,15 +499,15 @@ export class GasStation {
   approachFor(slot) {
     if (slot.pump === 0) {
       return [
-        { x: ENTRY_LANE_X, z: -18 },
-        { x: ENTRY_LANE_X, z: -13 },
-        { x: -95.5, z: -10.6 },
+        { x: -88.5, z: -18 },
+        { x: ENTRY_LANE_X, z: -14 },
+        { x: -96, z: -10.6 },
         { x: slot.x, z: slot.z },
       ];
     }
     return [
-      { x: ENTRY_LANE_X, z: -18 },
-      { x: ENTRY_LANE_X, z: -4 },
+      { x: -88.5, z: -18 },
+      { x: ENTRY_LANE_X, z: -12 },
       { x: ENTRY_LANE_X, z: 10.6 },
       { x: slot.x, z: slot.z },
     ];
@@ -518,8 +526,8 @@ export class GasStation {
         { x: -111, z: -6 },
         { x: -111, z: 6 },
         { x: -108, z: 12 },
-        { x: EXIT_LANE_X, z: 13.5 },
-        { x: EXIT_LANE_X, z: 18 },
+        { x: -97, z: 15 },
+        { x: EXIT_LANE_X, z: 16.5 },
         { x: -86.0, z: 18 },
       ];
     }
@@ -528,8 +536,8 @@ export class GasStation {
       { x: -109, z: 11.4 },
       { x: -111, z: 14 },
       { x: -106, z: 15.5 },
-      { x: EXIT_LANE_X, z: 15.5 },
-      { x: EXIT_LANE_X, z: 18 },
+      { x: -97, z: 16 },
+      { x: EXIT_LANE_X, z: 16.8 },
       { x: -86.0, z: 18 },
     ];
   }
