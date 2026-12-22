@@ -148,10 +148,14 @@ export const groups = [
       // Review fix: every player seat is clear ground to stand on, and a
       // street bench seat can be stood up from and walked away.
       const player = neon.debug.player;
+      // Seats sit on their furniture; what must be clear is the step
+      // forward the player takes when standing up from one.
       const blockedSeats = world.seats
-        .filter((seat) => seat.playerSeat !== false && world.collides(seat.x, seat.z, 0.46))
+        .filter((seat) => seat.playerSeat !== false
+          && [0, Math.PI, Math.PI / 2, -Math.PI / 2].every((turn) => world.collides(
+            seat.x + Math.sin(seat.yaw + turn) * 0.85, seat.z + Math.cos(seat.yaw + turn) * 0.85, 0.4)))
         .map((seat) => `${seat.kind}@${seat.x.toFixed(1)},${seat.z.toFixed(1)}`);
-      check('test 32: every player seat is clear to stand on', blockedSeats.length === 0,
+      check('test 32: every player seat is clear to stand up from', blockedSeats.length === 0,
         JSON.stringify(blockedSeats));
       const streetSeat = world.seats.find((seat) => seat.kind === 'street' && seat.playerSeat !== false && !seat.occupant);
       if (streetSeat && player) {

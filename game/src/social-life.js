@@ -98,7 +98,7 @@ export class SocialLife {
       const place = seat ? { x: seat.x, z: seat.z, yaw: spot.facing } : this.placement(spot, i);
       // Ring and row members stand away from the anchor, so each derived spot
       // gets its own collider check and is simply skipped when it does not fit.
-      if (this.world.collides(place.x, place.z, 0.25)) continue;
+      if (!seat && this.world.collides(place.x, place.z, 0.25)) continue;
       const ped = this.traffic.spawnPed({
         x: place.x,
         z: place.z,
