@@ -24,6 +24,7 @@ to the repository root.
 | `game/src/world/city.js` | the nine-by-nine blocks, towers, storefronts, rooftops, market square and beacons |
 | `game/src/world/landmarks.js` | the hotel, Casa Luna, Motor Row, radio block and Luna Plaza |
 | `game/src/world/pier.js` | the pier, its props, the lighthouse and the boats |
+| `game/src/world/harbor.js` | the Harbor Works terminal: one merged yard mesh with container stacks, two gantry cranes with sliding trolleys, forklifts, the gate sign and the anchored cargo ship |
 | `game/src/world/props.js` | beach dressing, vegetation, streetlights, street benches and bins with seats, signs (the two landmark-block blades are skipped), arches, pylons and billboards |
 | `game/src/world/shared.js` | the constants and helpers shared by the world modules |
 | `game/src/world-kit.js` | the shared part/box/cylinder/crown-band/material helpers and the geometry-merge re-export used by the world, mall and pier |
@@ -58,7 +59,9 @@ to the repository root.
 | `game/src/missions-data.js` | the five-story table and the Pier 9 crate/spawn data |
 | `game/src/missions-actor.js` | the mission enemy actor and its materials: merged head with ears and nose, raised hairline, vertex-coloured face on the head and hands merged into the forearm meshes |
 | `game/src/missions-shots.js` | the staged mission and heist poses |
-| `game/src/activities.js` | cash stashes, the rotating hot-car delivery, the Heat Run, the safehouse save/heal/clear-heat point and their street panels |
+| `game/src/activities.js` | cash stashes, the rotating hot-car delivery, the Heat Run, the Harbor Works freight contracts, the safehouse save/heal/clear-heat point and their street panels |
+| `game/src/harbor-jobs.js` | the pure Harbor Works contract table, dispatch point, clock and payout math |
+| `game/src/adaptive-quality.js` | the pure adaptive-resolution policy: frame-time EMA, scale steps, hysteresis and cooldown |
 | `game/src/loot.js` | the pure death-drop table: weights, $5 cash steps and the SMG unlock gate |
 | `game/src/pickups.js` | walk-over pickup rings, weapon/medkit/armor spawns, one-shot death drops, 30-second expiry, payout and reset cleanup |
 | `game/src/player.js` | the `Player` class: state, weapon models, seats, knockdown and public wrappers |
@@ -78,7 +81,7 @@ to the repository root.
 | `game/src/save.js` | guarded localStorage save, story/mission index, weapons, clock minute and day, radio station/track/on-off, quality, volume and mute |
 | `game/src/random.js` | seeded RNG |
 | `game/src/config.js` | city dimensions and road grid, clock constants, district and street names, tune labels, the six radio stations and their eighteen tracks, shared constants and weapon specs |
-| `game/src/shots.js` | the fixed `start`, `street`, `blockade`, `drive`, `chase`, `mission`, `mall`, `mall-interior`, `station`, `heist` and `pier` screenshot poses, each pinnable to a different `?time=HH:MM` |
+| `game/src/shots.js` | the fixed `start`, `street`, `blockade`, `drive`, `chase`, `mission`, `mall`, `mall-interior`, `station`, `heist`, `pier` and `harbor` screenshot poses, each pinnable to a different `?time=HH:MM` |
 | `game/audio/radio/` | the eighteen Suno-generated OGG tracks, three per station |
 | `game/vendor/` | three.js r180's minified module and core builds behind the one-line `three.module.js` shim |
 
@@ -92,12 +95,13 @@ to the repository root.
 | `tools/capture.mjs` | stdlib-only headless-Chrome screenshot driver; the four JPEGs at 1280×720 plus the heist and Solano Fuel gallery stills; `--perf` prints the median 60-frame time |
 | `tools/capture-media.mjs` | README media driver: the 36-frame overview GIF and the combat still; needs ffmpeg |
 | `tools/test-npc-loot.mjs` | the stdlib-only headless-Chrome E2E harness: static server, CDP client, runner and report |
-| `tools/e2e/groups/` | the 44 E2E groups in twelve modules (movement, combat, crowd, vehicles, world, city life, mall/station, street/station, social life, mall upper, smart traffic, character anatomy) |
+| `tools/e2e/groups/` | the 47 E2E groups in thirteen modules (movement, combat, crowd, vehicles, world, city life, mall/station, street/station, social life, mall upper, smart traffic, character anatomy, Harbor Works) |
 | `test/loot.test.mjs` | pure loot table |
 | `test/fuel.test.mjs` | pure fuel drain, HUD percent and service quote |
 | `test/radio.test.mjs` | station order, track data, OGG files, budget and MUSIC.md credits |
 | `test/lanes.test.mjs` | two-lane geometry, offsets and the map-edge check |
 | `test/routing.test.mjs` | turn selection, grid guards and Bezier turn paths |
+| `test/harbor.test.mjs` | Harbor Works contract rotation, clock, payout, arrival ring and the adaptive-resolution policy |
 
 ## Documentation
 
@@ -120,7 +124,7 @@ vehicles, missions, activities, pickups, effects, environment, the mall doors,
 signals, HUD and radio. `window.__neon` exposes a read-only live state plus
 debug handles for traffic, player, police, missions, pickups, vehicles,
 effects, signals, world, environment, HUD, radio, interactions, parking,
-gasStation, mall life, social life and the robbery; `__neon.mall`, `__neon.parking`,
+gasStation, mall life, social life, the robbery and activities; `__neon.mall`, `__neon.parking`,
 `__neon.robbery` and `__neon.state` are the live read-only summaries, and
 `__neon.state.vehicle.fuel` is the tank the HUD draws. The screenshot tooling
 uses `?shot=` to build a real world, run a fixed number of steps and freeze;

@@ -53,6 +53,10 @@ export const SaveStore = {
         radioStation: station.id,
         radioTrack: clamp(Math.round(finite(parsed.radioTrack, RADIO.defaultTrack ?? 0)), 0, Math.max(0, station.tracks.length - 1)),
         radioEnabled: parsed.radioEnabled !== false,
+        // Harbor Works freight record; older saves have none and start clean.
+        harborDone: clamp(Math.round(finite(parsed.harborDone, 0)), 0, 9999),
+        harborBest: clamp(finite(parsed.harborBest, 0), 0, 3600),
+        harborCycle: clamp(Math.round(finite(parsed.harborCycle, 0)), 0, 9999),
         position: {
           x: clamp(finite(position.x, PLAYER.spawn.x), -320, 355),
           y: clamp(finite(position.y, 0), -2, 80),
@@ -94,6 +98,9 @@ export const SaveStore = {
           radioStation: progress.radioStation ?? RADIO.defaultStation,
           radioTrack: progress.radioTrack ?? RADIO.defaultTrack ?? 0,
           radioEnabled: progress.radioEnabled !== false,
+          harborDone: progress.harborDone ?? 0,
+          harborBest: progress.harborBest ?? 0,
+          harborCycle: progress.harborCycle ?? 0,
           position: { x: progress.position.x, y: progress.position.y, z: progress.position.z },
           savedAt: Date.now(),
         }),

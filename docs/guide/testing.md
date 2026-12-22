@@ -14,7 +14,8 @@ node --test test/loot.test.mjs     # 4 tests
 node --test test/radio.test.mjs    # 5 tests
 node --test test/lanes.test.mjs    # 7 tests
 node --test test/routing.test.mjs  # 8 tests
-node tools/test-npc-loot.mjs       # 552 E2E checks
+node --test test/harbor.test.mjs   # 7 tests
+node tools/test-npc-loot.mjs       # 567 E2E checks
 MAKEFUN_OUTPUT_DIR=out node main.ts --check
 ```
 
@@ -57,16 +58,25 @@ cross road, that no maneuver ever targets an off-map lane, the Bezier entry
 and exit points on the two lane lines, the polyline sample count, and the
 quadrant the arc stays inside. No browser.
 
-### End to end (`tools/test-npc-loot.mjs`, 552 checks)
+### Harbor (`test/harbor.test.mjs`, 7 tests)
+
+Pins the freight contract rotation and its wrap, every contract clock inside
+60–240 s and drivable at a city average, the payout (base, $6/second speed
+bonus capped at $600, $250 clean-run bonus), the destination arrival ring,
+and the adaptive-resolution policy: step down only under sustained long
+frames, recover on fast frames, ignore absurd samples, reset clean. No
+browser.
+
+### End to end (`tools/test-npc-loot.mjs`, 567 checks)
 
 The harness serves `game/`, launches headless Chrome, drives the frozen
 `?shot=` scenes (`street`, `blockade`, `pier`, `mall-interior` and `station`)
 through `window.__neon`, and prints one `ok`/`not ok` line per check. The
-forty-four groups live in `tools/e2e/groups/` (twelve modules); the runner in
+forty-seven groups live in `tools/e2e/groups/` (thirteen modules); the runner in
 `tools/test-npc-loot.mjs` only serves the pages, evaluates each group and
 reports; `--only "<text>"` runs the groups whose name contains the text. The
-last run printed `PASS: all checks passed` with 552 `ok` lines. The
-forty-four groups are:
+last run printed `PASS: all checks passed` with 567 `ok` lines. The
+forty-seven groups are:
 
 1. **pedestrians** — chest hitbox, damage and death, the fall state, corpse
    cleanup, the 14 m panic radius and 6 s flee/recovery, loot pickup and the
@@ -235,7 +245,20 @@ forty-four groups are:
     at the elbow pivots, a head mesh with two ears, and a hairline raised
     above the face.
 41. **the title shows the release build** — the title panel label and the
-    served page both read `Build 1.0.1`.
+    served page both read `Build 1.0.2`.
+42. **the Harbor Works terminal stands on the south beach** — containers,
+    two cranes, forklifts and the ship are exposed; the pad is the yard
+    ground height; stacks and fence collide while the east gate is open; the
+    static yard is one merged vertex-coloured mesh; the title reads
+    `Build 1.0.2`.
+43. **a Harbor Works freight contract pays and persists** — driving into the
+    dispatch ring loads the Foundry contract, the challenge card names the
+    run, delivery pays base plus bonuses, records the time, rotates the
+    contract, and Continue restores the record from the save.
+44. **the harbor shot stays inside the draw-call budget** — main-pass draws
+    at or below the 430 ceiling, adaptive resolution exposed and idle on a
+    frozen shot, and the HUD names the Harbor Works district and freight
+    yard.
 
 Audio output itself cannot be heard headless; the radio and volume checks
 assert the player state, the file responses, the sequencer bus and the saved
@@ -246,7 +269,7 @@ settings.
 The last run printed:
 
 ```text
-check PASS: game 102/993 entries, 33.96 MiB/48.00 MiB; screenshots 4/4, largest 183.0 KiB/256.0 KiB; dossier 1.02 MiB/1.50 MiB, text 159.9 KiB/160.0 KiB
+check PASS: game 105/993 entries, 33.99 MiB/48.00 MiB; screenshots 4/4, largest 183.0 KiB/256.0 KiB; dossier 1.02 MiB/1.50 MiB, text 159.9 KiB/160.0 KiB
 ```
 
 The caps are 993 game entries, 48 MiB of game files, 3–4 screenshots at
@@ -280,7 +303,7 @@ The current files:
 All four screenshots are under the 256 KiB cap; the GIF is 4.10 MiB, under
 4.5 MiB. The mall interior screenshot shows the escalator, the upper floor
 and the SKY CAFE/PAPER TIDE frontage with shoppers who have faces, hands and
-shoes; the title screenshot shows the Audio row and `Build 1.0.1`. Inspect
+shoes; the title screenshot shows the Audio row and `Build 1.0.2`. Inspect
 each screenshot at full resolution and at 300 px; check for clipped text,
 overlaps and legibility.
 

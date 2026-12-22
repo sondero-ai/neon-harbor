@@ -134,6 +134,29 @@ outside the camera frustum and well away, may it be recycled — a visible jam
 never pops. The station is also its own `?shot=station` scene with a car on
 pad 0 and one on the approach.
 
+## Harbor Works
+
+The south beach carries the **Harbor Works** container terminal: a fenced
+**78 × 42 m** concrete yard (`x -226..-148`, `z 196..238`, pad height 0.06)
+with **35 stacked freight containers** in three rows, **two gantry cranes**
+whose trolleys slide a hanging container along the bridge, a warehouse office,
+three forklifts (one driving a painted yard loop), yard lights on the shared
+glow field and an anchored **cargo ship** with deck freight and lit windows in
+the water south-west of the yard. The east gate opens onto the road; the
+fence, stacks, crane legs and shed are real colliders, and the pad is the
+yard's ground height, so feet and tyres sit on the paint. The whole district
+is eight draw calls (one merged static mesh, one per crane trolley and yard
+forklift, two for the ship, one gate sign), frustum-culled away from the city
+shots, and it consumes no world RNG, so the seeded city is unchanged.
+
+Driving any vehicle into the teal **dispatch ring** beside the office loads
+one of four rotating freight contracts — Foundry steel, Motor Row parts, mall
+freight, fuel drums — each with a clock scaled to the run, a base payout, a
+capped speed bonus and a clean-run bonus for an undamaged vehicle. The
+challenge card and a gold destination beacon carry the run; completed count,
+best time and rotation persist in the save. See
+[story and free roam](story.md#free-roam).
+
 ## The living clock
 
 `environment.js` owns one clock and the palette it drives. A New Game starts
@@ -308,6 +331,10 @@ railings, two escalators, staff gates, upper shops, cafe and 12 upper seats.
   theft and the player valet.
 - `game/src/gas-station.js` — the Solano Fuel canopy, islands, kiosk, lanes,
   colliders, pump slots and the NPC pump flow.
+- `game/src/world/harbor.js` — the Harbor Works terminal: merged yard,
+  container stacks, gantry cranes, forklifts and the cargo ship.
+- `game/src/harbor-jobs.js` — the pure freight contract table, clock and
+  payout math.
 - `game/src/fuel.js` — the tank constants, drain, percent and service quote.
 - `game/src/mall-life.js`, `game/src/robbery.js` — the shopper schedule and
   escalator rides, and the jewelry robbery.
