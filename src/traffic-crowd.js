@@ -7,6 +7,7 @@
 
 import * as THREE from '../vendor/three.module.js';
 import { mergeGeometries } from './geo.js';
+import { limbGeometry, shoeGeometry, torsoGeometry } from './body-geometry.js';
 
 export const MAX_PEDS = 168;
 export const CROWD_PAIRED = ['hands', 'shoes'];
@@ -18,13 +19,13 @@ export class Crowd {
     this.paired = CROWD_PAIRED;
     this.meshes = {};
 
-    const torsoGeometry = new THREE.BoxGeometry(0.4, 0.54, 0.25);
-    torsoGeometry.translate(0, 0.27, 0);
+    const torsoGeo = torsoGeometry(0.42, 0.56, 0.27);
+    torsoGeo.translate(0, 0.27, 0);
     // Skull, ears, nose and neck merged in head-local coordinates; the
     // instance colour supplies the skin tone.
     const headGeometry = mergeGeometries([
       {
-        geometry: new THREE.SphereGeometry(0.157, 8, 6),
+        geometry: new THREE.SphereGeometry(0.157, 12, 9),
         matrix: new THREE.Matrix4().compose(
           new THREE.Vector3(0, 0.16, 0),
           new THREE.Quaternion(),
@@ -38,7 +39,7 @@ export class Crowd {
     ]);
     headGeometry.computeBoundingBox();
     // The hair cap stops at the brow line so the face band stays open.
-    const hairGeometry = new THREE.SphereGeometry(0.165, 8, 5, 0, TAU, 0, Math.PI * 0.36);
+    const hairGeometry = new THREE.SphereGeometry(0.165, 12, 7, 0, TAU, 0, Math.PI * 0.36);
     hairGeometry.translate(0, 0.17, 0);
     // Eyes, brows and mouth in head-local coordinates, baked vertex colours.
     const faceGeometry = mergeGeometries([
@@ -51,20 +52,16 @@ export class Crowd {
       { geometry: new THREE.BoxGeometry(0.06, 0.014, 0.012), matrix: new THREE.Matrix4().makeTranslation(0, 0.105, 0.138), color: 0x7c3a3f },
     ]);
     faceGeometry.computeBoundingBox();
-    const armGeometry = new THREE.BoxGeometry(0.11, 0.49, 0.12);
-    armGeometry.translate(0, -0.245, 0);
+    const armGeometry = limbGeometry(0.068, 0.05, 0.49);
     // One hand (palm + thumb) at the arm tip in the arm's own frame.
     const handGeometry = mergeGeometries([
       { geometry: new THREE.BoxGeometry(0.05, 0.07, 0.035), matrix: new THREE.Matrix4().makeTranslation(0, -0.5, 0.01) },
       { geometry: new THREE.BoxGeometry(0.016, 0.03, 0.018), matrix: new THREE.Matrix4().makeTranslation(0.03, -0.49, 0.01) },
     ]);
-    const legGeometry = new THREE.BoxGeometry(0.145, 0.78, 0.165);
-    legGeometry.translate(0, -0.39, 0);
+    const legGeometry = limbGeometry(0.086, 0.06, 0.78, 1.15);
     // One shoe (upper + sole) at the foot in the leg's own frame.
-    const shoeGeometry = mergeGeometries([
-      { geometry: new THREE.BoxGeometry(0.15, 0.085, 0.26), matrix: new THREE.Matrix4().makeTranslation(0, -0.8, 0.045) },
-      { geometry: new THREE.BoxGeometry(0.155, 0.03, 0.27), matrix: new THREE.Matrix4().makeTranslation(0, -0.85, 0.045) },
-    ]);
+    const shoeGeo = shoeGeometry(0.155, 0.12, 0.28);
+    shoeGeo.translate(0, -0.815, 0.045);
     const hatGeometry = new THREE.CylinderGeometry(0.15, 0.185, 0.1, 8);
     hatGeometry.translate(0, 0.05, 0);
     // A shopping bag hangs from the right hand on the walk to the food court.
@@ -88,7 +85,7 @@ export class Crowd {
     };
 
     const parts = {
-      torso: [torsoGeometry, materials.torso],
+      torso: [torsoGeo, materials.torso],
       head: [headGeometry, materials.head],
       hair: [hairGeometry, materials.hair],
       face: [faceGeometry, materials.face],
@@ -97,7 +94,7 @@ export class Crowd {
       hands: [handGeometry, materials.hand],
       legLeft: [legGeometry, materials.leg],
       legRight: [legGeometry, materials.leg],
-      shoes: [shoeGeometry, materials.shoe],
+      shoes: [shoeGeo, materials.shoe],
       hat: [hatGeometry, materials.hat],
       bag: [bagGeometry, materials.bag],
       cig: [cigGeometry, new THREE.MeshBasicMaterial({ color: 0xffcf8a })],

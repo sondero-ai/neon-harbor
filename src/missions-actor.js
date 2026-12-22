@@ -4,6 +4,7 @@
 
 import * as THREE from '../vendor/three.module.js';
 import { mergeGeometries } from './geo.js';
+import { limbGeometry, padGeometry, shoeGeometry, torsoGeometry } from './body-geometry.js';
 
 export const distance2 = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 
@@ -128,12 +129,21 @@ export class Thug {
     const skinColor = skin.color.getHex();
     this.materials = materials;
     const root = this.group;
-    addBox(root, 0.38, 0.18, 0.24, materials.pants, 0, 0.92, 0);
+    const hips = new THREE.Mesh(torsoGeometry(0.39, 0.2, 0.26, 0.92), materials.pants);
+    hips.position.set(0, 0.92, 0);
+    hips.castShadow = true;
+    root.add(hips);
     this.torso = new THREE.Group();
     this.torso.position.y = 0.99;
     root.add(this.torso);
-    addBox(this.torso, 0.47, 0.55, 0.28, jacket, 0, 0.3, 0);
-    addBox(this.torso, 0.5, 0.13, 0.29, materials.pants, 0, 0.55, 0);
+    const chest = new THREE.Mesh(torsoGeometry(0.5, 0.57, 0.3), jacket);
+    chest.position.set(0, 0.3, 0);
+    chest.castShadow = true;
+    this.torso.add(chest);
+    const shoulders = new THREE.Mesh(padGeometry(0.54, 0.18, 0.3), materials.pants);
+    shoulders.position.set(0, 0.55, 0);
+    shoulders.castShadow = true;
+    this.torso.add(shoulders);
     addBox(this.torso, 0.16, 0.3, 0.012, materials.shirt, 0, 0.3, 0.15);
     if (this.boss) {
       addBox(this.torso, 0.12, 0.46, 0.02, materials.accent, 0.12, 0.31, 0.157);
@@ -185,14 +195,16 @@ export class Thug {
       const shoulder = new THREE.Group();
       shoulder.position.set(side * 0.29, 0.51, 0);
       this.torso.add(shoulder);
-      addBox(shoulder, 0.13, 0.32, 0.15, jacket, 0, -0.15, 0);
+      const upper = new THREE.Mesh(limbGeometry(0.078, 0.06, 0.32), jacket);
+      upper.castShadow = true;
+      shoulder.add(upper);
       const elbow = new THREE.Group();
       elbow.position.y = -0.31;
       shoulder.add(elbow);
       // Forearm and hand merged in elbow-local coordinates so the hand swings
       // and aims with the animated arm pivot and still costs one mesh.
       const forearmGeometry = mergeGeometries([
-        { geometry: new THREE.BoxGeometry(0.115, 0.28, 0.125), matrix: new THREE.Matrix4().makeTranslation(0, -0.14, 0), color: 0x463b3c },
+        { geometry: limbGeometry(0.06, 0.047, 0.28), color: 0x463b3c },
         { geometry: new THREE.BoxGeometry(0.06, 0.075, 0.045), matrix: new THREE.Matrix4().makeTranslation(0, -0.305, 0.02), color: skinColor },
         { geometry: new THREE.BoxGeometry(0.018, 0.036, 0.02), matrix: new THREE.Matrix4().makeTranslation(side * -0.035, -0.30, 0.02), color: skinColor },
       ]);
@@ -214,12 +226,19 @@ export class Thug {
       const hip = new THREE.Group();
       hip.position.set(side * 0.125, 0.9, 0);
       root.add(hip);
-      addBox(hip, 0.16, 0.42, 0.18, materials.pants, 0, -0.21, 0);
+      const thigh = new THREE.Mesh(limbGeometry(0.094, 0.07, 0.42, 1.16), materials.pants);
+      thigh.castShadow = true;
+      hip.add(thigh);
       const knee = new THREE.Group();
       knee.position.y = -0.42;
       hip.add(knee);
-      addBox(knee, 0.14, 0.38, 0.16, materials.pants, 0, -0.19, 0);
-      addBox(knee, 0.17, 0.1, 0.28, materials.dark, 0, -0.41, 0.05);
+      const shin = new THREE.Mesh(limbGeometry(0.07, 0.054, 0.38, 1.14), materials.pants);
+      shin.castShadow = true;
+      knee.add(shin);
+      const shoe = new THREE.Mesh(shoeGeometry(0.17, 0.12, 0.29), materials.dark);
+      shoe.position.set(0, -0.42, 0.05);
+      shoe.castShadow = true;
+      knee.add(shoe);
       this.legs[side === -1 ? 'left' : 'right'] = { hip, knee };
     }
   }

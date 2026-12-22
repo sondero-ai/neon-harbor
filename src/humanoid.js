@@ -4,6 +4,7 @@
 
 import * as THREE from '../vendor/three.module.js';
 import { mergeGeometries } from './geo.js';
+import { limbGeometry, padGeometry, shoeGeometry, torsoGeometry } from './body-geometry.js';
 
 const damp = THREE.MathUtils.damp;
 const clamp = THREE.MathUtils.clamp;
@@ -77,7 +78,8 @@ export class Humanoid {
     const steel = material(0x7b7987, { roughness: 0.44, metalness: 0.55 });
 
     // Hips and torso. The torso group leans and bobs; the legs hang off the root.
-    const hips = box(0.4, 0.2, 0.26, pants, 0, 0.93, 0);
+    const hips = new THREE.Mesh(torsoGeometry(0.4, 0.22, 0.27, 0.92), pants);
+    hips.position.set(0, 0.93, 0);
     this.group.add(hips);
     const belt = box(0.41, 0.055, 0.27, dark, 0, 1.035, 0);
     this.group.add(belt);
@@ -86,9 +88,11 @@ export class Humanoid {
     this.torso.position.set(0, 0.98, 0);
     this.group.add(this.torso);
 
-    const chest = box(0.48, 0.56, 0.29, jacket, 0, 0.3, 0);
+    const chest = new THREE.Mesh(torsoGeometry(0.5, 0.58, 0.31), jacket);
+    chest.position.set(0, 0.3, 0);
     this.torso.add(chest);
-    const shoulder = box(0.53, 0.15, 0.28, jacketDark, 0, 0.55, 0);
+    const shoulder = new THREE.Mesh(padGeometry(0.56, 0.2, 0.3), jacketDark);
+    shoulder.position.set(0, 0.55, 0);
     this.torso.add(shoulder);
     const zip = box(0.026, 0.44, 0.012, jacketDark, 0, 0.31, 0.151);
     this.torso.add(zip);
@@ -195,12 +199,12 @@ export class Humanoid {
       const shoulderPivot = new THREE.Group();
       shoulderPivot.position.set(side * 0.305, 0.53, 0);
       this.torso.add(shoulderPivot);
-      const upper = box(0.14, 0.34, 0.16, jacket, 0, -0.16, 0);
+      const upper = new THREE.Mesh(limbGeometry(0.082, 0.064, 0.34), jacket);
       shoulderPivot.add(upper);
       const elbowPivot = new THREE.Group();
       elbowPivot.position.set(0, -0.335, 0);
       shoulderPivot.add(elbowPivot);
-      const forearm = box(0.12, 0.3, 0.13, jacketDark, 0, -0.15, 0);
+      const forearm = new THREE.Mesh(limbGeometry(0.064, 0.05, 0.3), jacketDark);
       elbowPivot.add(forearm);
       const cuff = box(0.125, 0.05, 0.135, teal, 0, -0.3, 0);
       elbowPivot.add(cuff);
@@ -218,19 +222,20 @@ export class Humanoid {
       const hipPivot = new THREE.Group();
       hipPivot.position.set(side * 0.135, 0.92, 0);
       this.group.add(hipPivot);
-      const thigh = box(0.17, 0.44, 0.2, denim, 0, -0.22, 0);
+      const thigh = new THREE.Mesh(limbGeometry(0.098, 0.074, 0.44, 1.16), denim);
       hipPivot.add(thigh);
       const thighStripe = box(0.018, 0.4, 0.01, teal, side * 0.088, -0.22, 0.1);
       hipPivot.add(thighStripe);
       const kneePivot = new THREE.Group();
       kneePivot.position.set(0, -0.44, 0);
       hipPivot.add(kneePivot);
-      const shin = box(0.15, 0.4, 0.17, pants, 0, -0.2, 0);
+      const shin = new THREE.Mesh(limbGeometry(0.074, 0.056, 0.4, 1.14), pants);
       kneePivot.add(shin);
-      const shoe = box(0.185, 0.105, 0.31, cream, 0, -0.425, 0.065);
+      const shoe = new THREE.Mesh(shoeGeometry(0.185, 0.13, 0.32), cream);
+      shoe.position.set(0, -0.435, 0.065);
       kneePivot.add(shoe);
-      const shoeSole = box(0.19, 0.035, 0.32, sole, 0, -0.475, 0.065);
-      kneePivot.add(shoeSole);
+      const shoeStripe = box(0.19, 0.03, 0.05, sole, 0, -0.462, 0.19);
+      kneePivot.add(shoeStripe);
       this.legs[side === -1 ? 'left' : 'right'] = { hipPivot, kneePivot };
     }
 
