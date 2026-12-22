@@ -1,5 +1,5 @@
 // Harbor Works: the container terminal district, its freight contracts and
-// the adaptive-resolution surface, plus the Build 1.0.10 title text.
+// the adaptive-resolution surface, plus the Build 1.0.11 title text.
 export const groups = [
   {
     name: 'test 42: the Harbor Works terminal stands on the south beach',
@@ -45,8 +45,8 @@ export const groups = [
           && yard.geometry.attributes.color != null
           && yard.geometry.attributes.position.count > 3000,
         JSON.stringify({ vertices: yard?.geometry?.attributes?.position?.count }));
-      check('test 42: the title panel reads Build 1.0.10',
-        document.body.textContent.includes('Build 1.0.10'));
+      check('test 42: the title panel reads Build 1.0.11',
+        document.body.textContent.includes('Build 1.0.11'));
       return results;
     },
   },

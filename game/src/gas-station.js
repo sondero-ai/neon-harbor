@@ -508,7 +508,8 @@ export class GasStation {
     return [
       { x: -88.5, z: -18 },
       { x: ENTRY_LANE_X, z: -12 },
-      { x: ENTRY_LANE_X, z: 10.6 },
+      { x: ENTRY_LANE_X, z: 6 },
+      { x: -96.5, z: 10.8 },
       { x: slot.x, z: slot.z },
     ];
   }
@@ -525,7 +526,8 @@ export class GasStation {
         { x: -109, z: -11.4 },
         { x: -111, z: -6 },
         { x: -111, z: 6 },
-        { x: -108, z: 12 },
+        { x: -110, z: 11 },
+        { x: -106, z: 13.5 },
         { x: -97, z: 15 },
         { x: EXIT_LANE_X, z: 16.5 },
         { x: -86.0, z: 18 },

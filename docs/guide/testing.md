@@ -245,12 +245,12 @@ forty-seven groups are:
     at the elbow pivots, a head mesh with two ears, and a hairline raised
     above the face.
 41. **the title shows the release build** — the title panel label and the
-    served page both read `Build 1.0.10`.
+    served page both read `Build 1.0.11`.
 42. **the Harbor Works terminal stands on the south beach** — containers,
     two cranes, forklifts and the ship are exposed; the pad is the yard
     ground height; stacks and fence collide while the east gate is open; the
     static yard is one merged vertex-coloured mesh; the title reads
-    `Build 1.0.10`.
+    `Build 1.0.11`.
 43. **a Harbor Works freight contract pays and persists** — driving into the
     dispatch ring loads the Foundry contract, the challenge card names the
     run, delivery pays base plus bonuses, records the time, rotates the
@@ -303,7 +303,7 @@ The current files:
 All four screenshots are under the 256 KiB cap; the GIF is 4.10 MiB, under
 4.5 MiB. The mall interior screenshot shows the escalator, the upper floor
 and the SKY CAFE/PAPER TIDE frontage with shoppers who have faces, hands and
-shoes; the title screenshot shows the Audio row and `Build 1.0.10`. Inspect
+shoes; the title screenshot shows the Audio row and `Build 1.0.11`. Inspect
 each screenshot at full resolution and at 300 px; check for clipped text,
 overlaps and legibility.
 

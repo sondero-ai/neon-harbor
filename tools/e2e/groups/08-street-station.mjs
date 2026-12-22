@@ -128,8 +128,8 @@ export const groups = [
         return true;
       });
       const pad0Approach = [{ x: -88.5, z: -18 }, { x: -94.2, z: -14 }, { x: -96, z: -10.6 }, { x: -100, z: -10 }];
-      const pad1Approach = [{ x: -88.5, z: -18 }, { x: -94.2, z: -12 }, { x: -94.2, z: 10.6 }, { x: -100, z: 10 }];
-      const pad0Exit = [{ x: -103, z: -10 }, { x: -109, z: -11.4 }, { x: -111, z: -6 }, { x: -111, z: 6 }, { x: -108, z: 12 }, { x: -97, z: 15 }, { x: -90.3, z: 16.5 }, { x: -86.0, z: 18 }];
+      const pad1Approach = [{ x: -88.5, z: -18 }, { x: -94.2, z: -12 }, { x: -94.2, z: 6 }, { x: -96.5, z: 10.8 }, { x: -100, z: 10 }];
+      const pad0Exit = [{ x: -103, z: -10 }, { x: -109, z: -11.4 }, { x: -111, z: -6 }, { x: -111, z: 6 }, { x: -110, z: 11 }, { x: -106, z: 13.5 }, { x: -97, z: 15 }, { x: -90.3, z: 16.5 }, { x: -86.0, z: 18 }];
       const pad1Exit = [{ x: -103, z: 10 }, { x: -109, z: 11.4 }, { x: -111, z: 14 }, { x: -106, z: 15.5 }, { x: -97, z: 16 }, { x: -90.3, z: 16.8 }, { x: -86.0, z: 18 }];
       for (const [type, halfWidth] of Object.entries(halfWidths)) {
         check(`test 30: the pad-0 approach is clear for a ${type}`, pathClear(pad0Approach, halfWidth));
