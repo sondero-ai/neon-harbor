@@ -121,7 +121,9 @@ is covered by the four screenshots and combat by the still.
 the Node standard library and runs directly as TypeScript on Node 22.18+.
 
 Every published wave bumps the patch level of the `Build x.y.z` text in
-`game/index.html` (for example `1.0` → `1.0.1`).
+`game/index.html` (for example `1.0` → `1.0.1`). Each component caps at 100
+and rolls over into the next: `1.0.100` is followed by `1.1.0`, and
+`1.100.100` by `2.0.0`.
 
 ```bash
 MAKEFUN_OUTPUT_DIR=out node main.ts
