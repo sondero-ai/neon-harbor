@@ -42,12 +42,16 @@ const ISLANDS = [
   { x: -100, z: -8 },
   { x: -100, z: 8 },
 ];
+// East columns stand on the median between the entry lane (x = -90.3) and
+// the exit lane (x = -94.2), never in a driving line.
 const COLUMNS = [
   { x: -107.5, z: -9 },
   { x: -107.5, z: 9 },
-  { x: -92.5, z: -9 },
-  { x: -92.5, z: 9 },
+  { x: -92.25, z: -9 },
+  { x: -92.25, z: 9 },
 ];
+const ENTRY_LANE_X = -90.3;
+const EXIT_LANE_X = -94.2;
 const AIR_STAND = { x: -116, z: 13 };
 const CANOPY = { minX: -108, maxX: -92, minZ: -10, maxZ: 10, y: 4.7 };
 
@@ -110,7 +114,10 @@ export class GasStation {
     addBox(concrete, 39.6, 0.12, 39.6, -108, GROUND / 2 - 0.03, 0, 0x3d3946);
     // A lighter apron under the canopy and a darker service-lane band.
     addBox(concrete, 17.4, 0.012, 21.4, -100, GROUND + 0.006, 0, 0x4b4652);
-    addBox(concrete, 4.4, 0.014, 38.2, -92, GROUND + 0.007, 0, 0x2f2b36);
+    addBox(concrete, 3.6, 0.014, 38.2, ENTRY_LANE_X, GROUND + 0.007, 0, 0x2f2b36);
+    addBox(concrete, 3.6, 0.014, 38.2, EXIT_LANE_X, GROUND + 0.007, 0, 0x35303e);
+    // Raised median strip the east canopy columns stand on.
+    addBox(concrete, 0.5, 0.09, 24, -92.25, GROUND + 0.045, 0, 0x6b6259);
     // The two curb cuts into the service lane are flush pads, not kerbs.
     for (const z of [-18, 18]) {
       addBox(concrete, 1.8, 0.04, 4.4, -88.2, GROUND - 0.02, z, 0x8d8579);
@@ -221,22 +228,24 @@ export class GasStation {
     addCollider(world, 'prop', AIR_STAND.x - 0.4, AIR_STAND.x + 0.4, AIR_STAND.z - 0.4, AIR_STAND.z + 0.4, 1.7);
 
     // ---------------------------------------------------------------- paint
-    // Service-lane edges, kept clear of the pump islands and canopy columns.
-    for (const x of [-94.1, -89.9]) {
-      addBox(paint, 0.08, 0.012, 37, x, GROUND + 0.016, 0, 0xd8cbb2);
+    // Separate entry and exit lanes: white edges, a yellow median line, and
+    // northbound arrows in each lane so the one-way flow reads at a glance.
+    for (const x of [-88.55, -96.0]) {
+      addBox(paint, 0.09, 0.012, 37, x, GROUND + 0.016, 0, 0xd8cbb2);
     }
-    // Dashed centre line down the service lane, one cream dash every 2 m.
-    for (let z = -16; z <= 16; z += 2) {
-      addBox(paint, 0.14, 0.012, 1, -92, GROUND + 0.016, z, 0xf2ead7);
+    for (const x of [-92.45, -92.05]) {
+      addBox(paint, 0.07, 0.012, 37, x, GROUND + 0.016, 0, 0xd9b25e);
     }
-    // Forward arrows up the entry run and down the exit run, all pointing north.
-    for (const z of [-16, -12, -8, 8, 12, 16]) {
-      addArrow(paint, -92, z, GROUND + 0.018);
+    for (const z of [-15, -10, -5, 0]) {
+      addArrow(paint, ENTRY_LANE_X, z, GROUND + 0.018);
     }
-    // Painted entry and exit chevrons on the road.
+    for (const z of [2, 7, 12, 16]) {
+      addArrow(paint, EXIT_LANE_X, z, GROUND + 0.018);
+    }
+    // Painted chevrons inside the forecourt cuts, not out on the road.
     for (const [z, side] of [[-18, -1], [18, 1]]) {
-      addBox(paint, 1.5, 0.012, 0.16, -84.6, 0.025, z + side * -0.55, 0xf2ead7, { ry: 0.55 * side });
-      addBox(paint, 1.5, 0.012, 0.16, -84.6, 0.025, z + side * 0.55, 0xf2ead7, { ry: -0.55 * side });
+      addBox(paint, 1.5, 0.012, 0.16, -89.2, GROUND + 0.02, z + side * -0.55, 0xf2ead7, { ry: 0.55 * side });
+      addBox(paint, 1.5, 0.012, 0.16, -89.2, GROUND + 0.02, z + side * 0.55, 0xf2ead7, { ry: -0.55 * side });
     }
     // Pump bay outlines and stop bars.
     for (const slot of PUMP_SLOTS) {
@@ -248,10 +257,9 @@ export class GasStation {
       }
       addBox(paint, 0.14, 0.012, 2.2, slot.x - 2.45, GROUND + 0.017, slot.z, 0xf2ead7);
     }
-    // Ground decals spelling ENTER at the south cut and EXIT at the north cut.
-    // Both lie flat on the outer lane, their text upright for a viewer on the
-    // road, so the exit repeats the entry's rotation instead of mirroring it.
-    const addPaintDecal = (title, name, z) => {
+    // Ground decals spelling ENTER in the entry lane and EXIT in the exit
+    // lane, both inside the forecourt where the driver is already committed.
+    const addPaintDecal = (title, name, x, z) => {
       const decal = new THREE.Mesh(
         new THREE.PlaneGeometry(3.2, 1.6),
         new THREE.MeshBasicMaterial({
@@ -266,12 +274,12 @@ export class GasStation {
       decal.name = name;
       decal.rotation.x = -Math.PI / 2;
       decal.rotation.z = Math.PI / 2;
-      decal.position.set(-86.0, 0.03, z);
+      decal.position.set(x, GROUND + 0.03, z);
       group.add(decal);
       return decal;
     };
-    addPaintDecal('ENTER', 'solano-enter-decal', -18);
-    addPaintDecal('EXIT', 'solano-exit-decal', 18);
+    addPaintDecal('ENTER', 'solano-enter-decal', ENTRY_LANE_X, -16.5);
+    addPaintDecal('EXIT', 'solano-exit-decal', EXIT_LANE_X, 15);
 
     // ---------------------------------------------------------------- merging
     const merge = (parts, meshMaterial, { cast = true, receive = true } = {}) => {
@@ -483,16 +491,16 @@ export class GasStation {
   approachFor(slot) {
     if (slot.pump === 0) {
       return [
-        { x: -92, z: -18 },
-        { x: -92, z: -14 },
-        { x: -96, z: -10.6 },
+        { x: ENTRY_LANE_X, z: -18 },
+        { x: ENTRY_LANE_X, z: -13 },
+        { x: -95.5, z: -10.6 },
         { x: slot.x, z: slot.z },
       ];
     }
     return [
-      { x: -92, z: -18 },
-      { x: -90.2, z: -4 },
-      { x: -90.2, z: 10.6 },
+      { x: ENTRY_LANE_X, z: -18 },
+      { x: ENTRY_LANE_X, z: -4 },
+      { x: ENTRY_LANE_X, z: 10.6 },
       { x: slot.x, z: slot.z },
     ];
   }
@@ -510,7 +518,8 @@ export class GasStation {
         { x: -111, z: -6 },
         { x: -111, z: 6 },
         { x: -108, z: 12 },
-        { x: -96, z: 16.5 },
+        { x: EXIT_LANE_X, z: 13.5 },
+        { x: EXIT_LANE_X, z: 18 },
         { x: -86.0, z: 18 },
       ];
     }
@@ -518,8 +527,9 @@ export class GasStation {
       { x: -103, z: 10 },
       { x: -109, z: 11.4 },
       { x: -111, z: 14 },
-      { x: -106, z: 16.5 },
-      { x: -96, z: 16.5 },
+      { x: -106, z: 15.5 },
+      { x: EXIT_LANE_X, z: 15.5 },
+      { x: EXIT_LANE_X, z: 18 },
       { x: -86.0, z: 18 },
     ];
   }
