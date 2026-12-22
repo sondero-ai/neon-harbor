@@ -78,7 +78,9 @@ export function bindWindow(game) {
 export function applyQualityVisuals(game, resize = true) {
   const preset = QUALITY_PRESETS[game.quality] ?? QUALITY_PRESETS.high;
   const ratio = Math.min(window.devicePixelRatio || 1, preset.pixelRatio);
-  game.renderer.setPixelRatio(ratio);
+  // The adaptive scaler multiplies this ceiling; it never raises it.
+  game.pixelRatioBase = ratio;
+  game.renderer.setPixelRatio(ratio * (game.adaptive?.scale ?? 1));
   game.renderer.shadowMap.enabled = preset.shadows;
   if (game.world) game.world.setQuality(game.quality);
   if (game.effects) game.effects.setQuality(game.quality);

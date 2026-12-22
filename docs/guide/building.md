@@ -56,7 +56,8 @@ Output: four files in `screenshots/`, each 1280×720 and at most 256 KiB:
 The tool also writes the gallery stills: the Pier 9 heist to
 `docs/media/heist.jpg`, which keeps the mission on the README after the mall
 interior took the third slot on the contact sheet, and the Solano Fuel
-forecourt to `docs/media/station.jpg`.
+forecourt to `docs/media/station.jpg`, and the Harbor Works yard to
+`docs/media/harbor.jpg`.
 
 The first file by name is the cover. Shot mode builds the real world, player,
 police or mission director, weapons, effects and HUD, runs a fixed number of
@@ -65,7 +66,7 @@ the fresh-slot title card, and does not depend on pointer lock or the wall
 clock. The cover, heist, station and title use the pinned 23:41 clock; the
 roadblock uses `?time=10:30` and the mall interior `?time=18:00`. The other
 poses (`street`, `drive`, `mission`, `mall`, `mall-interior`, `station`,
-`pier`) remain available for development checks.
+`pier`, `harbor`) remain available for development checks.
 
 The latest run:
 

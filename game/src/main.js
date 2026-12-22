@@ -40,6 +40,7 @@ import { Police } from './police.js';
 import { Pickups } from './pickups.js';
 import { Missions } from './missions.js';
 import { Activities } from './activities.js';
+import { AdaptiveQuality } from './adaptive-quality.js';
 import { LOW_FUEL } from './fuel.js';
 import { crewState, hudState, respectState } from './main-hud-state.js';
 import {
@@ -116,6 +117,8 @@ class Game {
 
     this.settings = SaveStore.loadSettings();
     this.quality = this.settings.quality === 'low' ? 'low' : 'high';
+    this.adaptive = new AdaptiveQuality();
+    this.pixelRatioBase = 1;
     this.mode = 'title';
     this.controlsReturn = 'title';
     this.shot = null;
@@ -359,6 +362,9 @@ class Game {
     state.radioStation = this.radio.station.id;
     state.radioTrack = this.radio.trackIndex;
     state.radioEnabled = this.radio.enabled;
+    state.harborDone = this.activities.harborDone;
+    state.harborBest = this.activities.harborBest;
+    state.harborCycle = this.activities.harborCycle;
     SaveStore.write(state);
     this.updateContinueButton();
     return state;
@@ -399,6 +405,9 @@ class Game {
     this.hud.ending = null;
     this.missions.reset({ index: 0, storyDone: false });
     this.activities.reset();
+    this.activities.harborDone = 0;
+    this.activities.harborBest = 0;
+    this.activities.harborCycle = 0;
     this.objective = this.missions.objective;
     this.down = null;
     this.player.driving = null;
@@ -452,6 +461,9 @@ class Game {
     this.player.loadFromSave(save);
     this.missions.reset({ index: save.mission, storyDone: save.storyDone });
     this.activities.reset();
+    this.activities.harborDone = save.harborDone ?? 0;
+    this.activities.harborBest = save.harborBest ?? 0;
+    this.activities.harborCycle = save.harborCycle ?? 0;
     this.objective = this.missions.objective;
     this.environment.setClock(save.clockMinutes);
     this.environment.setDay(save.day);
@@ -705,6 +717,16 @@ class Game {
     const now = nowMs / 1000;
     let dt = now - this.lastFrame;
     this.lastFrame = now;
+    // Adaptive resolution borrows below the quality preset's pixel ratio
+    // when live frames run long. Frozen shots never sample, so captures and
+    // the draw-call budgets stay deterministic.
+    if (!this.shot && this.mode === 'playing' && dt > 0 && dt < 0.25) {
+      const scale = this.adaptive.sample(dt * 1000, dt);
+      if (scale !== null) {
+        this.renderer.setPixelRatio(this.pixelRatioBase * scale);
+        this.resize();
+      }
+    }
     if (!Number.isFinite(dt) || dt < 0) dt = 0;
     dt = Math.min(dt, 0.1);
     this.accumulator += dt;
@@ -800,6 +822,7 @@ try {
       mallLife: game.mallLife,
       socialLife: game.socialLife,
       robbery: game.robbery,
+      activities: game.activities,
       police: game.police,
       missions: game.missions,
       world: game.world,
@@ -974,9 +997,28 @@ try {
         cash: game.player.cash,
       };
     },
+    get harbor() {
+      const harbor = game.world.harbor;
+      return {
+        bounds: harbor?.bounds ?? null,
+        containers: harbor?.containers ?? 0,
+        cranes: harbor?.cranes ?? 0,
+        forklifts: harbor?.forklifts ?? 0,
+        ship: Boolean(harbor?.ship),
+        jobs: game.activities.harborState,
+      };
+    },
+    get performance() {
+      return {
+        adaptiveScale: game.adaptive.scale,
+        frameEmaMs: Math.round(game.adaptive.emaMs * 10) / 10,
+        pixelRatio: game.renderer.getPixelRatio(),
+      };
+    },
     get activities() {
       return {
         heat: game.activities.heat,
+        harbor: game.activities.harborState,
         theft: game.activities.theft
           ? { phase: game.activities.theft.phase, timer: game.activities.theft.timer, spot: game.activities.theft.spot.name }
           : null,

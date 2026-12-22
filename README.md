@@ -79,6 +79,15 @@ driving detail is in [driving](docs/guide/driving.md).
   upper shops, a cafe corner and twelve upper seats only NPCs can reach. The
   26-stall parking lot has clock-driven occupancy, parked-car theft, valets
   and a two-guard security response. [Mall and lot →](docs/guide/city.md#solano-mall-and-the-lot)
+- **Harbor Works** — a fenced container terminal on the south beach: 35
+  stacked freight containers, two gantry cranes with sliding trolleys, a
+  warehouse office, forklifts (one driving its yard loop) and an anchored
+  cargo ship, all procedural merged geometry in eight draw calls. Drive into
+  the dispatch ring to load one of four rotating freight contracts and deliver
+  across the city against the clock for base pay plus speed and clean-run
+  bonuses; the record persists in the save. Adaptive resolution borrows below
+  the quality preset's pixel ratio when live frames run long, so the game
+  stays light on weaker GPUs. [City and clock →](docs/guide/city.md#harbor-works)
 - **Solano Fuel** — a four-nozzle forecourt on block (-108, 0) with a lit
   canopy, kiosk, air/water stand, a parallel service lane with painted
   ENTER/EXIT lanes and two pads centred beside the islands. Every car has a
@@ -105,7 +114,7 @@ driving detail is in [driving](docs/guide/driving.md).
   WebAudio engine, sirens and guns, plus the Audio row in the title and pause
   menus. [HUD, audio and settings →](docs/guide/hud-audio.md)
 - **Dependency-free builds and tests** — four screenshots, an overview GIF, a
-  bounty dossier, 27 unit tests and 552 end-to-end checks.
+  bounty dossier, 34 unit tests and 567 end-to-end checks.
   [Building](docs/guide/building.md) · [Testing](docs/guide/testing.md)
 
 ## Screenshots
@@ -138,7 +147,7 @@ tools are described in [building](docs/guide/building.md).
 | [The radio](docs/guide/radio.md) | stations, tracks, controls, wheel, fallbacks, persistence |
 | [HUD, audio and settings](docs/guide/hud-audio.md) | every HUD card, audio layers, volume/mute, quality |
 | [Serving, capture and the entry build](docs/guide/building.md) | serve, screenshots, GIF, `main.ts`, caps |
-| [Testing and verification](docs/guide/testing.md) | fuel, loot, radio, lanes, routing, 552 E2E checks, media checks |
+| [Testing and verification](docs/guide/testing.md) | fuel, loot, radio, lanes, routing, 567 E2E checks, media checks |
 | [Source map](docs/guide/source-map.md) | every game, tool, test and docs path |
 | [Music credits](MUSIC.md) | all eighteen tracks, artists, durations, licence note |
 
@@ -155,12 +164,13 @@ node --test test/loot.test.mjs      # 4 tests
 node --test test/radio.test.mjs     # 5 tests
 node --test test/lanes.test.mjs     # 7 tests
 node --test test/routing.test.mjs   # 8 tests
-node tools/test-npc-loot.mjs        # 552 end-to-end checks
+node --test test/harbor.test.mjs    # 7 tests
+node tools/test-npc-loot.mjs        # 567 end-to-end checks
 MAKEFUN_OUTPUT_DIR=out node main.ts --check
 ```
 
 The last run passed all checks: 27/27 unit tests (3 fuel, 4 loot, 5 radio, 7
-lanes, 8 routing), 552/552 E2E checks and `check PASS` for the entry caps.
+lanes, 8 routing), 567/567 E2E checks and `check PASS` for the entry caps.
 The exact commands, the forty-four E2E groups and the media dimensions are in
 [testing](docs/guide/testing.md). Build and capture instructions are in
 [building](docs/guide/building.md).

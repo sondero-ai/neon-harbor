@@ -4,7 +4,7 @@
 
 import * as THREE from '../../vendor/three.module.js';
 import { BLOCK_CENTERS_X, BLOCK_CENTERS_Z, WORLD } from '../config.js';
-import { BLOCK_HALF, DECK, clamp, lerp, segmentHit } from './shared.js';
+import { BLOCK_HALF, DECK, HARBOR, clamp, lerp, segmentHit } from './shared.js';
 
 const _origin = new THREE.Vector3();
 const _direction = new THREE.Vector3();
@@ -55,7 +55,12 @@ export function vehicleBlocked(world, x, z, isPlayer = false) {
   return false;
 }
 
+export function onHarborYard(world, x, z) {
+  return x >= HARBOR.minX && x <= HARBOR.maxX && z >= HARBOR.minZ && z <= HARBOR.maxZ;
+}
+
 export function groundHeightAt(world, x, z) {
+  if (onHarborYard(world, x, z)) return HARBOR.padY;
   if (onPierDeck(world, x, z)) return DECK.deckY;
   if (onRamp(world, x, z)) {
     const t = clamp((DECK.rampMaxX - x) / (DECK.rampMaxX - DECK.rampMinX), 0, 1);

@@ -32,6 +32,7 @@ import {
   buildPlaza,
   buildRadioBlock,
 } from './world/landmarks.js';
+import { buildHarbor } from './world/harbor.js';
 import { buildBoats, buildLighthouse, buildPier } from './world/pier.js';
 import {
   buildBeachProps,
@@ -56,6 +57,7 @@ import {
   groundHeightAt,
   lineBlocked,
   onBlock,
+  onHarborYard,
   onPierDeck,
   onRamp,
   raycast,
@@ -114,6 +116,7 @@ export class World {
     buildPier(this);
     buildLighthouse(this);
     buildBoats(this);
+    buildHarbor(this);
     buildVegetation(this);
     buildStreetlights(this);
     buildStreetBenches(this);
@@ -243,6 +246,10 @@ export class World {
     return onPierDeck(this, x, z);
   }
 
+  onHarborYard(x, z) {
+    return onHarborYard(this, x, z);
+  }
+
   onRamp(x, z) {
     return onRamp(this, x, z);
   }
@@ -358,6 +365,34 @@ export class World {
     }
     for (const cloud of this.clouds) {
       cloud.sprite.position.x = cloud.baseX + Math.sin(elapsed * 0.018 * cloud.speed + cloud.phase) * 18;
+    }
+    if (this.harbor) {
+      for (const crane of this.harbor.craneMovers) {
+        const slide = Math.sin(elapsed * 0.11 + crane.phase);
+        crane.mesh.position.z = crane.baseZ + slide * 4.4;
+        crane.mesh.position.y = 13.41 + Math.sin(elapsed * 0.23 + crane.phase) * 0.35;
+      }
+      const path = this.harbor.forkliftPath;
+      const legs = path.map((point, i) => {
+        const next = path[(i + 1) % path.length];
+        return Math.hypot(next.x - point.x, next.z - point.z);
+      });
+      const perimeter = legs.reduce((sum, leg) => sum + leg, 0);
+      let travel = (elapsed * 3.4) % perimeter;
+      for (let i = 0; i < path.length; i += 1) {
+        if (travel > legs[i]) { travel -= legs[i]; continue; }
+        const from = path[i];
+        const to = path[(i + 1) % path.length];
+        const t = legs[i] > 0 ? travel / legs[i] : 0;
+        const forklift = this.harbor.yardForklift;
+        forklift.position.set(
+          from.x + (to.x - from.x) * t,
+          0.06,
+          from.z + (to.z - from.z) * t,
+        );
+        forklift.rotation.y = Math.atan2(-(to.z - from.z), to.x - from.x);
+        break;
+      }
     }
     for (const boat of this.boats) {
       boat.group.position.y = boat.baseY + Math.sin(elapsed * boat.speed + boat.phase) * 0.08;

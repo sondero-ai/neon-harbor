@@ -5,6 +5,13 @@
 
 import * as THREE from '../vendor/three.module.js';
 import { makeGlowSprite } from './geo.js';
+import {
+  HARBOR_DISPATCH,
+  harborArrived,
+  harborContract,
+  harborReward,
+  harborTimeLimit,
+} from './harbor-jobs.js';
 
 const GOLD = 0xffc95c;
 const TEAL = 0x3fe0cf;
@@ -129,6 +136,9 @@ export class Activities {
     this.heatBeacon = this.buildHeatBeacon();
     this.chopBeacon = this.buildChopBeacon();
     this.chopBeacon.visible = false;
+    this.harborBeacon = this.buildHarborBeacon();
+    this.harborDestBeacon = this.buildHarborDestBeacon();
+    this.harborDestBeacon.visible = false;
 
     this.theft = null;
     this.lastTheftCar = null;
@@ -139,6 +149,12 @@ export class Activities {
     this.safehouseCooldown = 0;
     this.safehouseInside = false;
     this.heatInside = false;
+    this.harbor = null;
+    this.harborCycle = 0;
+    this.harborDone = 0;
+    this.harborBest = 0;
+    this.harborCooldown = 0;
+    this.harborInside = false;
   }
 
   reset() {
@@ -165,6 +181,10 @@ export class Activities {
     this.safehouseInside = false;
     this.heatInside = false;
     this.chopBeacon.visible = false;
+    this.harbor = null;
+    this.harborCooldown = 0;
+    this.harborInside = false;
+    this.harborDestBeacon.visible = false;
   }
 
   buildStash(spot) {
@@ -245,6 +265,55 @@ export class Activities {
     return group;
   }
 
+  buildHarborBeacon() {
+    const group = new THREE.Group();
+    group.position.set(
+      HARBOR_DISPATCH.x,
+      this.world.groundHeightAt(HARBOR_DISPATCH.x, HARBOR_DISPATCH.z),
+      HARBOR_DISPATCH.z,
+    );
+    const sign = makeCrateSign('HARBOR', 'WORKS · FREIGHT JOBS', '#3fe0cf');
+    sign.rotation.y = Math.PI / 2;
+    group.add(sign);
+    const ring = makeRing(TEAL, 2.7, 0.55);
+    group.add(ring.group);
+    const glow = makeGlowSprite(TEAL, 6.0, 0.3);
+    glow.position.y = 2.3;
+    group.add(glow);
+    this.scene.add(group);
+    return { group, ring, glow };
+  }
+
+  buildHarborDestBeacon() {
+    const group = new THREE.Group();
+    const ring = makeRing(GOLD, 3.4, 0.6);
+    group.add(ring.group);
+    const glow = makeGlowSprite(GOLD, 7.0, 0.34);
+    glow.position.y = 2.4;
+    group.add(glow);
+    this.scene.add(group);
+    return group;
+  }
+
+  /** Read-only Harbor Works summary for the HUD state and the QA surface. */
+  get harborState() {
+    return {
+      active: this.harbor
+        ? {
+            contract: this.harbor.contract.id,
+            cargo: this.harbor.contract.cargo,
+            destination: this.harbor.contract.destination,
+            timer: Math.round(this.harbor.timer * 10) / 10,
+            maxTimer: this.harbor.maxTimer,
+          }
+        : null,
+      next: harborContract(this.harborCycle).id,
+      done: this.harborDone,
+      best: this.harborBest,
+      cooldown: Math.round(this.harborCooldown * 10) / 10,
+    };
+  }
+
   get challenge() {
     if (this.heat) {
       return {
@@ -254,6 +323,17 @@ export class Activities {
         maxTimer: this.heat.maxTimer,
         progress: { label: 'WANTED', value: this.police.wanted, max: 5 },
         tone: 'coral',
+      };
+    }
+    if (this.harbor) {
+      const contract = this.harbor.contract;
+      return {
+        title: 'Harbor Works',
+        sub: `${contract.cargo} → ${contract.destination}`,
+        timer: this.harbor.timer,
+        maxTimer: this.harbor.maxTimer,
+        detail: `${Math.round(distance2(this.player.position.x, this.player.position.z, contract.x, contract.z))} M`,
+        tone: 'gold',
       };
     }
     if (this.theft?.phase === 'deliver') {
@@ -276,6 +356,7 @@ export class Activities {
       this.onToast({ title: 'Heat Run Failed', sub: type === 'busted' ? 'BUSTED BY HARBOR PD' : 'YOU WENT DOWN', life: 2.6 });
     }
     if (this.theft?.phase === 'deliver') this.failTheft('You went down with the car.');
+    if (this.harbor) this.failHarbor('You went down with the freight.');
   }
 
   award(amount, label) {
@@ -291,6 +372,7 @@ export class Activities {
     this.theftCooldown = Math.max(0, this.theftCooldown - dt);
     this.heatCooldown = Math.max(0, this.heatCooldown - dt);
     this.safehouseCooldown = Math.max(0, this.safehouseCooldown - dt);
+    this.harborCooldown = Math.max(0, this.harborCooldown - dt);
 
     const player = this.player;
     const px = player.position.x;
@@ -375,10 +457,90 @@ export class Activities {
         this.heatCooldown = 8;
       }
       if (this.theft?.phase === 'deliver') this.abortTheft();
+      if (this.harbor) this.failHarbor('The story came first. The freight waited.', true);
     }
 
+    this.updateHarbor(dt, missionActive);
     this.updateTheft(dt);
     this.updateBeacons(dt);
+  }
+
+  updateHarbor(dt, missionActive) {
+    const player = this.player;
+    if (!this.harbor) {
+      const inside = distance2(player.position.x, player.position.z, HARBOR_DISPATCH.x, HARBOR_DISPATCH.z) < 3.4;
+      if (inside && !this.harborInside && !missionActive && !player.dead && this.harborCooldown <= 0) {
+        if (!player.driving) {
+          this.onToast({ title: 'Harbor Works', sub: 'BRING A VEHICLE INTO THE RING TO LOAD FREIGHT', life: 3.0 });
+        } else if (!this.heat && this.theft?.phase !== 'deliver') {
+          const contract = harborContract(this.harborCycle);
+          const limit = harborTimeLimit(contract);
+          this.harbor = {
+            contract,
+            car: player.driving,
+            timer: limit,
+            maxTimer: limit,
+            elapsed: 0,
+            startCondition: player.driving.condition ?? 1,
+          };
+          this.harborDestBeacon.position.set(
+            contract.x,
+            this.world.groundHeightAt(contract.x, contract.z),
+            contract.z,
+          );
+          this.harborDestBeacon.visible = true;
+          this.audio.uiClick();
+          this.onToast({
+            title: `Harbor Works · ${contract.cargo}`,
+            sub: `DELIVER TO ${contract.destination} · ${limit} SEC`,
+            life: 3.6,
+          });
+        }
+      }
+      this.harborInside = inside;
+      return;
+    }
+
+    const job = this.harbor;
+    job.timer -= dt;
+    job.elapsed += dt;
+    if (job.car.removed) {
+      this.failHarbor('The delivery vehicle is wrecked. The freight is scrap.');
+      return;
+    }
+    if (job.timer <= 0) {
+      this.failHarbor('The dock clock ran out. The buyer walked.');
+      return;
+    }
+    if (player.driving === job.car && harborArrived(job.contract, job.car.position.x, job.car.position.z)) {
+      const conditionLost = Math.max(0, job.startCondition - (job.car.condition ?? 1));
+      const reward = harborReward(job.contract, job.timer, conditionLost);
+      const elapsed = Math.round(job.elapsed * 10) / 10;
+      this.harbor = null;
+      this.harborDone += 1;
+      this.harborBest = this.harborBest > 0 ? Math.min(this.harborBest, elapsed) : elapsed;
+      this.harborCycle += 1;
+      this.harborCooldown = 6;
+      this.harborDestBeacon.visible = false;
+      this.audio.missionComplete();
+      if (this.effects) {
+        this.effects.flash(job.car.position.x, job.car.position.y + 1.2, job.car.position.z, { color: TEAL, scale: 3.2, life: 0.38, grow: 3.8 });
+      }
+      this.onToast({
+        title: 'Freight Delivered',
+        sub: `${job.contract.cargo} · ${elapsed.toFixed(1)} SEC${conditionLost <= 0.05 ? ' · CLEAN RUN' : ''}`,
+        life: 3.6,
+      });
+      this.award(reward, 'HARBOR WORKS');
+    }
+  }
+
+  failHarbor(reason, quiet = false) {
+    if (!this.harbor) return;
+    if (!quiet) this.onToast({ title: 'Harbor Works Lost', sub: reason.toUpperCase(), life: 3.2 });
+    this.harbor = null;
+    this.harborCooldown = 10;
+    this.harborDestBeacon.visible = false;
   }
 
   updateTheft(dt) {
@@ -505,5 +667,8 @@ export class Activities {
     this.heatBeacon.glow.material.opacity = 0.18 + pulse * 0.18;
     if (this.heat) this.heatBeacon.glow.material.opacity = 0.34 + pulse * 0.3;
     if (this.chopBeacon.visible) this.chopBeacon.rotation.y += dt * 0.18;
+    this.harborBeacon.ring.group.rotation.y += dt * 0.3;
+    this.harborBeacon.glow.material.opacity = 0.2 + pulse * 0.2;
+    if (this.harborDestBeacon.visible) this.harborDestBeacon.rotation.y -= dt * 0.36;
   }
 }

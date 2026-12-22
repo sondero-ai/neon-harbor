@@ -109,6 +109,13 @@ The title and pause panels carry a **Quality** switch:
 It applies without a reload, persists with the settings record, and shot mode
 forces high quality for reproducible screenshots.
 
+Under either preset, **adaptive resolution** keeps the game light on weaker
+GPUs: during live play, sustained frame times past 22 ms step the pixel ratio
+down through 0.85, 0.7 and 0.55 of the preset's ceiling, and fast frames step
+it back up, with hysteresis and a cooldown so it never oscillates. Frozen
+`?shot=` pages never sample, so captures stay deterministic. The policy is
+pure math in `game/src/adaptive-quality.js`, unit-tested in Node.
+
 ## Where this lives
 
 - `game/src/hud.js` plus `game/src/hud/` (`draw-utils`, `panels`, `cards`,

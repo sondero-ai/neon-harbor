@@ -64,6 +64,10 @@ Free roam is always live around the story:
   rotation; drive it to Motor Row for a delivery fee.
 - **Heat Run** — step into the red ring and hold three wanted stars for
   forty-two seconds.
+- **Harbor Works freight** — drive into the dispatch ring at the south-beach
+  container terminal to load one of four rotating contracts (Foundry Gate,
+  Motor Row Bay, Solano Mall Lot, Solano Fuel); deliver inside the clock for
+  base pay plus speed and clean-run bonuses. The record persists in the save.
 - **Safehouse** — the teal ring at `(-71.5, 36.6)` on Vega Strip heals Rae,
   recharges armor, clears heat and writes the save.
 
@@ -71,14 +75,16 @@ The safehouse is the save point. Every completed mission, cash pickup,
 delivery, heat run and safehouse visit writes progress through `save.js`.
 Settings (quality, volume, mute) live in their own storage key; the save
 carries cash, health, armor, wanted stars, mission index, story-complete flag,
-weapons, ammo, camera yaw, position, the minute of day and the day number.
+weapons, ammo, camera yaw, position, the minute of day, the day number and
+the Harbor Works freight record (completed, best time, rotation).
 
 ## Where this lives
 
 - `game/src/missions.js` — mission definitions, markers, dialogue, objectives,
   timers, enemies, rewards, failure and retry, pier fire and staging.
-- `game/src/activities.js` — stashes, hot-car delivery, Heat Run and the
-  safehouse.
+- `game/src/activities.js` — stashes, hot-car delivery, Heat Run, the
+  Harbor Works freight contracts and the safehouse.
+- `game/src/harbor-jobs.js` — the pure contract table, clock and payout.
 - `game/src/save.js` — the guarded localStorage save and settings record.
 - `game/src/hud.js` — chapter card, dialogue, objective, rewards and failure
   screens.
