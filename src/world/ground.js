@@ -108,21 +108,54 @@ export function buildRoadMarkings(world) {
     });
   };
 
-  // Solid paint runs between intersections, with the crosswalks left clear.
-  // Each axis keeps its own spans so the wider grid paints the full asphalt.
+  // One shared layout for every approach, measured from the intersection
+  // centre: the crosswalk band sits fully outside the junction box, the stop
+  // bar sits behind it, and every longitudinal line stops behind the stop
+  // bar, so no paint ever crosses another marking.
+  const crosswalkInner = ROAD_HALF + 0.6; // 7.6
+  const crosswalkWidth = 2.6;
+  const crosswalkOuter = crosswalkInner + crosswalkWidth; // 10.2
+  const stopBarOffset = crosswalkOuter + 0.35; // centre of the 0.4 m bar
+  const lineStart = crosswalkOuter + 0.9; // longitudinal paint starts here
+  const edgeOffset = ROAD_HALF - 0.72; // solid edge lines
+  const laneOffset = 3.4; // dashed divider between the two same-way lanes
+
+  // Solid paint runs between intersections. Each axis keeps its own spans so
+  // the wider grid paints the full asphalt.
   const paintSpans = (roads, min, max) => {
     const spans = [];
     for (let i = 0; i < roads.length - 1; i += 1) {
-      const start = roads[i] + ROAD_HALF + 2.4;
-      const end = roads[i + 1] - ROAD_HALF - 2.4;
+      const start = roads[i] + lineStart;
+      const end = roads[i + 1] - lineStart;
       if (end - start > 2) spans.push([start, end]);
     }
-    spans.unshift([min + 1.0, roads[0] - ROAD_HALF - 2.4]);
-    spans.push([roads[roads.length - 1] + ROAD_HALF + 2.4, max - 1.0]);
+    spans.unshift([min + 1.0, roads[0] - lineStart]);
+    spans.push([roads[roads.length - 1] + lineStart, max - 1.0]);
     return spans;
   };
   const spansX = paintSpans(ROADS_X, WORLD.cityMinX, WORLD.cityMaxX);
   const spansZ = paintSpans(ROADS_Z, WORLD.cityMinZ, WORLD.cityMaxZ);
+
+  // Dashed lane dividers, centred in each span so dashes never touch the
+  // stop bars at either end.
+  const addDashes = (vertical, line, start, end) => {
+    const dash = 2.2;
+    const period = 4.4;
+    const length = end - start;
+    const count = Math.floor((length + period - dash) / period);
+    if (count < 1) return;
+    const first = start + (length - (count * period - (period - dash))) / 2 + dash / 2;
+    for (let i = 0; i < count; i += 1) {
+      const at = first + i * period;
+      if (vertical) {
+        addMark(white, 0.13, dash, line - laneOffset, at);
+        addMark(white, 0.13, dash, line + laneOffset, at);
+      } else {
+        addMark(white, dash, 0.13, at, line - laneOffset);
+        addMark(white, dash, 0.13, at, line + laneOffset);
+      }
+    }
+  };
 
   // A line at x runs the length of the city in z, and vice versa.
   for (const line of ROADS_X) {
@@ -132,8 +165,9 @@ export function buildRoadMarkings(world) {
       const middle = (start + end) / 2;
       addMark(yellow, 0.16, length, line - 0.2, middle);
       addMark(yellow, 0.16, length, line + 0.2, middle);
-      addMark(white, 0.13, length, line - ROAD_HALF + 0.72, middle);
-      addMark(white, 0.13, length, line + ROAD_HALF - 0.72, middle);
+      addMark(white, 0.13, length, line - edgeOffset, middle);
+      addMark(white, 0.13, length, line + edgeOffset, middle);
+      addDashes(true, line, start, end);
     }
   }
   for (const line of ROADS_Z) {
@@ -143,30 +177,41 @@ export function buildRoadMarkings(world) {
       const middle = (start + end) / 2;
       addMark(yellow, length, 0.16, middle, line - 0.2);
       addMark(yellow, length, 0.16, middle, line + 0.2);
-      addMark(white, length, 0.13, middle, line - ROAD_HALF + 0.72);
-      addMark(white, length, 0.13, middle, line + ROAD_HALF - 0.72);
+      addMark(white, length, 0.13, middle, line - edgeOffset);
+      addMark(white, length, 0.13, middle, line + edgeOffset);
+      addDashes(false, line, start, end);
     }
   }
 
-  // Zebra crossings on all four approaches to every intersection.
-  const stripeWidth = 0.58;
-  const stripeGap = 0.65;
-  const stripeSpan = 2.35;
+  // Zebra crossings and stop bars on all four approaches to every
+  // intersection. Stripes are symmetric about the centreline and stop short
+  // of the edge lines; the stop bar covers only the approach lanes, on the
+  // side traffic actually arrives from (right-hand traffic).
+  const stripeWidth = 0.55;
+  const stripeStep = 1.2;
+  const stripeCount = 10;
+  const crosswalkCentre = crosswalkInner + crosswalkWidth / 2;
+  const stopBarLength = edgeOffset - 0.3;
+  const stopBarCentre = 0.3 + stopBarLength / 2;
   for (const rx of ROADS_X) {
     for (const rz of ROADS_Z) {
-      for (const north of [-1, 1]) {
-        const z = rz + north * (ROAD_HALF + stripeSpan / 2 + 1.0);
-        for (let i = 0; i < 8; i += 1) {
-          const x = rx - 3.55 + i * (stripeWidth + stripeGap);
-          addMark(white, stripeWidth, stripeSpan, x, z);
+      for (const side of [-1, 1]) {
+        // Approaches along z: traffic arrives on the west half from the
+        // north (side -1) and on the east half from the south (side 1).
+        const z = rz + side * crosswalkCentre;
+        for (let i = 0; i < stripeCount; i += 1) {
+          const x = rx + (i - (stripeCount - 1) / 2) * stripeStep;
+          addMark(white, stripeWidth, crosswalkWidth, x, z);
         }
-      }
-      for (const west of [-1, 1]) {
-        const x = rx + west * (ROAD_HALF + stripeSpan / 2 + 1.0);
-        for (let i = 0; i < 8; i += 1) {
-          const z = rz - 3.55 + i * (stripeWidth + stripeGap);
-          addMark(white, stripeSpan, stripeWidth, x, z);
+        addMark(white, stopBarLength, 0.4, rx + side * stopBarCentre, rz + side * stopBarOffset);
+        // Approaches along x: traffic arrives on the south half from the
+        // west (side -1) and on the north half from the east (side 1).
+        const x = rx + side * crosswalkCentre;
+        for (let i = 0; i < stripeCount; i += 1) {
+          const stripeZ = rz + (i - (stripeCount - 1) / 2) * stripeStep;
+          addMark(white, crosswalkWidth, stripeWidth, x, stripeZ);
         }
+        addMark(white, 0.4, stopBarLength, rx + side * stopBarOffset, rz - side * stopBarCentre);
       }
     }
   }
