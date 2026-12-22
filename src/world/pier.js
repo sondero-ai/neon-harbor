@@ -167,9 +167,9 @@ export function buildPier(world) {
     addBox(propParts, 0.14, 0.5, 0.5, x - 0.8, DECK.deckY + 0.27, z, 0x3f2b22);
     addBox(propParts, 0.14, 0.5, 0.5, x + 0.8, DECK.deckY + 0.27, z, 0x3f2b22);
     pierCollider(x, z, 2.2, 0.62, 0.8);
-    // The anchor sits on the deck in front of the bench, clear of its
-    // collider, facing out across the planks.
-    world.seats.push({ x, z: z + 0.9, y: DECK.deckY, yaw: 0, kind: 'pier', occupant: null });
+    // The seat point is on the bench itself, slightly toward the front
+    // edge, so sitters land on the seat instead of floating over the deck.
+    world.seats.push({ x, z: z + 0.08, y: DECK.deckY, yaw: 0, kind: 'pier', occupant: null });
   }
   for (let i = 0; i < 4; i += 1) {
     const x = DECK.minX + 34 + i * 27;
