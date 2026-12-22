@@ -83,8 +83,8 @@ export function buildGround(world) {
       addBox(world.sidewalkParts, WORLD.blockSize, 0.15, WORLD.blockSize, cx, 0.075, cz, 0xffffff);
       addBox(world.sidewalkParts, WORLD.blockSize + 0.5, 0.18, 0.4, cx, 0.085, cz - BLOCK_HALF - 0.25, 0xcab7b1);
       addBox(world.sidewalkParts, WORLD.blockSize + 0.5, 0.18, 0.4, cx, 0.085, cz + BLOCK_HALF + 0.25, 0xcab7b1);
-      addBox(world.sidewalkParts, 0.4, 0.18, WORLD.blockSize, cx - BLOCK_HALF - 0.25, 0.085, cz, 0xcab7b1);
-      addBox(world.sidewalkParts, 0.4, 0.18, WORLD.blockSize, cx + BLOCK_HALF + 0.25, 0.085, cz, 0xcab7b1);
+      addBox(world.sidewalkParts, 0.4, 0.18, WORLD.blockSize - 0.8, cx - BLOCK_HALF - 0.25, 0.085, cz, 0xcab7b1);
+      addBox(world.sidewalkParts, 0.4, 0.18, WORLD.blockSize - 0.8, cx + BLOCK_HALF + 0.25, 0.085, cz, 0xcab7b1);
     }
   }
   const sidewalkGeometry = mergeGeometries(world.sidewalkParts);
@@ -100,7 +100,7 @@ export function buildGround(world) {
 export function buildRoadMarkings(world) {
   const yellow = [];
   const white = [];
-  const paintHeight = 0.018;
+  const paintHeight = 0.026;
   const addMark = (list, width, depth, x, z) => {
     list.push({
       geometry: new THREE.BoxGeometry(width, 0.03, depth),
@@ -218,11 +218,11 @@ export function buildRoadMarkings(world) {
 
   const yellowMesh = new THREE.Mesh(
     mergeGeometries(yellow),
-    material(0xd9b25e, { roughness: 0.72, metalness: 0.04, emissive: 0x2a1e09, emissiveIntensity: 0.4 }),
+    material(0xd9b25e, { roughness: 0.72, metalness: 0.04, emissive: 0x2a1e09, emissiveIntensity: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   );
   const whiteMesh = new THREE.Mesh(
     mergeGeometries(white),
-    material(0xd8cfbd, { roughness: 0.76, metalness: 0.02, emissive: 0x1a1710, emissiveIntensity: 0.32 }),
+    material(0xd8cfbd, { roughness: 0.76, metalness: 0.02, emissive: 0x1a1710, emissiveIntensity: 0.32, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   );
   yellowMesh.receiveShadow = true;
   whiteMesh.receiveShadow = true;

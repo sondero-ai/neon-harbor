@@ -72,8 +72,10 @@ export const PLAYER = {
 
 export const CAMERA = {
   fov: 61,
-  near: 0.08,
-  far: 1500,
+  // A 0.35 near plane keeps 24-bit depth precise enough at street
+  // distance; 0.08 made coplanar paint and trim flicker across the city.
+  near: 0.35,
+  far: 1400,
   distance: 5.8,
   minDistance: 3.1,
   maxDistance: 9.2,

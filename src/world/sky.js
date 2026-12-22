@@ -244,15 +244,18 @@ export function applyEnvironment(world, palette) {
     world.storefrontMaterial.emissiveIntensity = world.storefrontBaseEmissive * (0.18 + 0.82 * palette.window);
   }
   if (world.crownMaterial) world.crownMaterial.color.setScalar(0.42 + 0.58 * palette.neon);
+  for (const neonMaterial of world.neonMaterials ?? []) {
+    neonMaterial.color.setScalar(0.5 + 0.62 * palette.neon);
+  }
   if (world.pierBulbMaterial) world.pierBulbMaterial.color.setScalar(0.42 + 0.58 * palette.neon);
   if (world.lampMaterial) {
     world.lampMaterial.color.setHex(0xffc37a).multiplyScalar(0.32 + 0.68 * palette.street);
   }
-  const streetGlow = 0.38 * (0.1 + 0.9 * palette.street);
+  const streetGlow = 0.52 * (0.1 + 0.9 * palette.street);
   for (const index of world.streetGlowIndices) world.glowField.setBrightness(index, streetGlow);
   const pierGlow = 0.4 * (0.15 + 0.85 * palette.street);
   for (const index of world.pierGlowIndices) world.glowField.setBrightness(index, pierGlow);
-  if (world.streetPoolMaterial) world.streetPoolMaterial.opacity = 0.14 * palette.street;
+  if (world.streetPoolMaterial) world.streetPoolMaterial.opacity = 0.21 * palette.street;
 
   if (world.water) {
     world.water.material.color.setHex(palette.waterTint);

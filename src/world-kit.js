@@ -34,8 +34,8 @@ export function addCylinder(parts, radiusTop, radiusBottom, height, segments, x,
 export function addCrownBand(parts, cx, cz, width, depth, y, color, thickness = 0.22) {
   addBox(parts, width, thickness, 0.24, cx, y, cz - depth / 2, color);
   addBox(parts, width, thickness, 0.24, cx, y, cz + depth / 2, color);
-  addBox(parts, 0.24, thickness, depth, cx - width / 2, y, cz, color);
-  addBox(parts, 0.24, thickness, depth, cx + width / 2, y, cz, color);
+  addBox(parts, 0.24, thickness, depth - 0.48, cx - width / 2, y, cz, color);
+  addBox(parts, 0.24, thickness, depth - 0.48, cx + width / 2, y, cz, color);
 }
 
 export function material(color, options = {}) {

@@ -347,9 +347,9 @@ export class World {
 
     for (const sign of this.neonSigns) {
       if (sign.flicker <= 0) continue;
-      const pulse = 0.5 + 0.5 * Math.sin(elapsed * (2.4 + sign.flicker * 8) + sign.phase);
-      const drop = sign.flicker > 0.28 && Math.sin(elapsed * 0.45 + sign.phase) > 0.985 ? 0.35 : 1;
-      const brightness = 0.84 + pulse * 0.16 * (1 - sign.flicker) + drop * 0.15;
+      const pulse = 0.5 + 0.5 * Math.sin(elapsed * (1.1 + sign.flicker * 3) + sign.phase);
+      const drop = sign.flicker > 0.28 && Math.sin(elapsed * 0.21 + sign.phase) > 0.997 ? 0.62 : 1;
+      const brightness = (0.94 + pulse * 0.06 * (1 - sign.flicker)) * drop;
       const level = this.neonLevel ?? 1;
       sign.material.color.setScalar(brightness * level);
       if (sign.glowIndex !== undefined) {
