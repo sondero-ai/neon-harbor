@@ -37,6 +37,7 @@ import {
   spawnAmbientPed,
   spawnPed,
   spawnSidewalkPed,
+  stepOffSeat,
   traceShot,
   tryCross,
   updateArmedPed,
@@ -316,6 +317,10 @@ export class Traffic {
 
   releasePedSeat(ped) {
     return releasePedSeat(this, ped);
+  }
+
+  stepOffSeat(ped) {
+    return stepOffSeat(this, ped);
   }
 
   despawnPed(ped) {

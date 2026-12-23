@@ -293,9 +293,9 @@ export const groups = [
         results.push({ name, ok: ok === true, detail: ok === true ? '' : String(detail || '') });
       };
       const label = document.querySelector('.title-side strong')?.textContent ?? '';
-      check('test 41: the title shows Build 1.0.12', label === 'Build 1.0.12', label);
-      const html = document.documentElement.innerHTML.includes('Build 1.0.12');
-      check('test 41: the served page carries Build 1.0.12', html, label);
+      check('test 41: the title shows Build 1.0.13', label === 'Build 1.0.13', label);
+      const html = document.documentElement.innerHTML.includes('Build 1.0.13');
+      check('test 41: the served page carries Build 1.0.13', html, label);
       return results;
     },
   },
