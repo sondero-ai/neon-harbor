@@ -462,15 +462,20 @@ export class Player {
     if (!this.sitting) return;
     // Step forward off the seat so the bench collider never traps the
     // player inside the bench they were sitting on.
-    for (const turn of [0, Math.PI, Math.PI / 2, -Math.PI / 2]) {
-      const stepX = this.position.x + Math.sin(this.facing + turn) * 0.85;
-      const stepZ = this.position.z + Math.cos(this.facing + turn) * 0.85;
-      if (!this.world.collides(stepX, stepZ, 0.4)) {
-        this.position.x = stepX;
-        this.position.z = stepZ;
-        this.position.y = this.world.groundHeightAt(stepX, stepZ);
-        break;
+    let stepped = false;
+    for (const reach of [0.85, 1.2, 1.6, 2.1]) {
+      for (const turn of [0, Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2, Math.PI]) {
+        const stepX = this.position.x + Math.sin(this.facing + turn) * reach;
+        const stepZ = this.position.z + Math.cos(this.facing + turn) * reach;
+        if (!this.world.collides(stepX, stepZ, 0.4)) {
+          this.position.x = stepX;
+          this.position.z = stepZ;
+          this.position.y = this.world.groundHeightAt(stepX, stepZ);
+          stepped = true;
+          break;
+        }
       }
+      if (stepped) break;
     }
     this.clearSeat();
     this.velocity.set(0, 0, 0);

@@ -250,14 +250,16 @@ export function releasePedSeat(traffic, ped) {
  * there wedges against the furniture and the ped never leaves.
  */
 export function stepOffSeat(traffic, ped) {
-  for (const turn of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) {
-    const x = ped.x + Math.sin(ped.yaw + turn) * 0.95;
-    const z = ped.z + Math.cos(ped.yaw + turn) * 0.95;
-    if (!traffic.world.collides(x, z, 0.36)) {
-      ped.x = x;
-      ped.z = z;
-      ped.y = traffic.world.groundHeightAt(x, z);
-      return true;
+  for (const reach of [0.95, 1.35, 1.8, 2.3]) {
+    for (const turn of [0, Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2, Math.PI]) {
+      const x = ped.x + Math.sin(ped.yaw + turn) * reach;
+      const z = ped.z + Math.cos(ped.yaw + turn) * reach;
+      if (!traffic.world.collides(x, z, 0.36)) {
+        ped.x = x;
+        ped.z = z;
+        ped.y = traffic.world.groundHeightAt(x, z);
+        return true;
+      }
     }
   }
   return false;
