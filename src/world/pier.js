@@ -163,9 +163,11 @@ export function buildPier(world) {
   for (let i = 0; i < 5; i += 1) {
     const x = DECK.minX + 18 + i * 24;
     const z = DECK.z - DECK.halfWidth + 2.1;
-    addBox(propParts, 2.2, 0.16, 0.62, x, DECK.deckY + 0.55, z, 0x603f2f);
-    addBox(propParts, 0.14, 0.5, 0.5, x - 0.8, DECK.deckY + 0.27, z, 0x3f2b22);
-    addBox(propParts, 0.14, 0.5, 0.5, x + 0.8, DECK.deckY + 0.27, z, 0x3f2b22);
+    // Slab top at deck + 0.53, matching the street and plaza benches, so
+    // a sitter's hips land on the slab instead of sinking into it.
+    addBox(propParts, 2.2, 0.16, 0.62, x, DECK.deckY + 0.45, z, 0x603f2f);
+    addBox(propParts, 0.14, 0.44, 0.5, x - 0.8, DECK.deckY + 0.22, z, 0x3f2b22);
+    addBox(propParts, 0.14, 0.44, 0.5, x + 0.8, DECK.deckY + 0.22, z, 0x3f2b22);
     pierCollider(x, z, 2.2, 0.62, 0.8);
     // The seat point is on the bench itself, slightly toward the front
     // edge, so sitters land on the seat instead of floating over the deck.
