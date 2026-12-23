@@ -284,17 +284,42 @@ export function buildPlaza(world, cx, cz) {
     const angle = (i / 6) * Math.PI * 2;
     const bx = cx + Math.cos(angle) * 12.5;
     const bz = cz + Math.sin(angle) * 12.5;
-    addBox(world.roofParts, 1.8, 0.16, 0.6, bx, WORLD.sidewalkHeight + 0.55, bz, 0x5b454a, { ry: -angle });
-    addBox(world.roofParts, 0.16, 0.45, 0.5, bx - Math.cos(angle) * 0.6, WORLD.sidewalkHeight + 0.3, bz - Math.sin(angle) * 0.6, 0x3b2e35, { ry: -angle });
-    addBox(world.roofParts, 0.16, 0.45, 0.5, bx + Math.cos(angle) * 0.6, WORLD.sidewalkHeight + 0.3, bz + Math.sin(angle) * 0.6, 0x3b2e35, { ry: -angle });
-    // Sit facing outward, away from the fountain.
+    // Sit facing outward, away from the fountain. The bench slab uses the
+    // same yaw as the seat, so its long axis runs across the sitter
+    // (tangentially) and its depth faces outward, like the street benches.
+    const yaw = Math.atan2(Math.cos(angle), Math.sin(angle));
+    addBox(world.roofParts, 1.8, 0.16, 0.6, bx, WORLD.sidewalkHeight + 0.45, bz, 0x5b454a, { ry: yaw });
+    for (const side of [-1, 1]) {
+      addBox(
+        world.roofParts, 0.16, 0.45, 0.5,
+        bx + side * Math.sin(angle) * 0.6,
+        WORLD.sidewalkHeight + 0.22,
+        bz - side * Math.cos(angle) * 0.6,
+        0x3b2e35, { ry: yaw },
+      );
+    }
+    // Seat point on the bench, slightly toward the front edge, so the
+    // sitter's hips land on the slab and the feet reach the ground.
     world.seats.push({
-      x: bx,
-      z: bz,
+      x: bx + Math.cos(angle) * 0.08,
+      z: bz + Math.sin(angle) * 0.08,
       y: WORLD.sidewalkHeight,
-      yaw: Math.atan2(Math.cos(angle), Math.sin(angle)),
+      yaw,
       kind: 'plaza',
       occupant: null,
+    });
+    // Rotated footprint of the slab, so walkers and cars cannot pass
+    // through the bench. Standing steps 0.85 m forward, clear of it.
+    const halfX = 0.95 * Math.abs(Math.cos(yaw)) + 0.34 * Math.abs(Math.sin(yaw));
+    const halfZ = 0.95 * Math.abs(Math.sin(yaw)) + 0.34 * Math.abs(Math.cos(yaw));
+    world.colliders.push({
+      kind: 'prop',
+      minX: bx - halfX,
+      maxX: bx + halfX,
+      minZ: bz - halfZ,
+      maxZ: bz + halfZ,
+      minY: 0,
+      maxY: WORLD.sidewalkHeight + 0.53,
     });
   }
 
