@@ -45,14 +45,29 @@ export function buildBeachProps(world) {
     addPart(parts, new THREE.ConeGeometry(2.45, 0.85, 12), x, y + 2.95, z, color);
     addBox(parts, 1.5, 0.04, 0.85, x + rng.range(-1.6, 1.6), y + 0.05, z + rng.range(-1.5, 1.5), rng.pick([0xe9d8b5, 0xea8d7d, 0x6fd3c7]), { ry: rng.range(-0.8, 0.8) });
     addBox(parts, 0.85, 0.16, 0.85, x + 1.7, y + 0.15, z - 0.7, 0xd7c0a2, { ry: rng.range(-0.5, 0.5) });
-    // A wooden lounger under each umbrella, facing the water. Its low seat
-    // is the beach's sittable anchor.
+    // A wooden lounger under each umbrella, facing the water. The slab
+    // top sits at the same ~0.52 m as the street and plaza benches, so a
+    // sitter's hips (posed for a 0.56 m seat) land on it instead of
+    // floating above a low deck-chair slab.
     const lx = x - 2.5;
     const lz = z + 0.4;
-    addBox(parts, 1.9, 0.14, 0.72, lx, y + 0.2, lz, 0x8a6248);
-    addBox(parts, 0.16, 0.58, 0.72, lx + 0.92, y + 0.46, lz, 0x9b7154, { rz: 0.34 });
-    addBox(parts, 0.5, 0.04, 0.5, lx + 0.25, y + 0.29, lz, rng.pick([0xff6f61, 0x3fe0cf, 0xffc95c]), { ry: 0.12 });
-    world.seats.push({ x: lx, z: lz, y, yaw: -Math.PI / 2, kind: 'beach', occupant: null });
+    const ly = world.beachHeight(lx, lz);
+    addBox(parts, 1.9, 0.14, 0.72, lx, ly + 0.45, lz, 0x8a6248);
+    for (const side of [-1, 1]) {
+      addBox(parts, 0.14, 0.44, 0.6, lx + side * 0.78, ly + 0.22, lz, 0x6d4c36);
+    }
+    addBox(parts, 0.16, 0.58, 0.72, lx + 0.92, ly + 0.71, lz, 0x9b7154, { rz: 0.34 });
+    addBox(parts, 0.5, 0.04, 0.5, lx + 0.25, ly + 0.54, lz, rng.pick([0xff6f61, 0x3fe0cf, 0xffc95c]), { ry: 0.12 });
+    world.seats.push({ x: lx - 0.08, z: lz, y: ly, yaw: -Math.PI / 2, kind: 'beach', occupant: null });
+    world.colliders.push({
+      kind: 'prop',
+      minX: lx - 0.95,
+      maxX: lx + 0.95,
+      minZ: lz - 0.36,
+      maxZ: lz + 0.36,
+      minY: 0,
+      maxY: ly + 0.53,
+    });
   }
 
   // Lifeguard tower, looking north along the beach.
