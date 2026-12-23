@@ -244,6 +244,25 @@ export function releasePedSeat(traffic, ped) {
   stopRide(ped);
 }
 
+/**
+ * Step a just-stood pedestrian clear of the furniture they sat on. Seat
+ * points sit on the bench or chair, inside its collider, so walking from
+ * there wedges against the furniture and the ped never leaves.
+ */
+export function stepOffSeat(traffic, ped) {
+  for (const turn of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) {
+    const x = ped.x + Math.sin(ped.yaw + turn) * 0.95;
+    const z = ped.z + Math.cos(ped.yaw + turn) * 0.95;
+    if (!traffic.world.collides(x, z, 0.36)) {
+      ped.x = x;
+      ped.z = z;
+      ped.y = traffic.world.groundHeightAt(x, z);
+      return true;
+    }
+  }
+  return false;
+}
+
 export function despawnPed(traffic, ped) {
   traffic.releasePedSeat(ped);
   ped.active = false;

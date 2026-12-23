@@ -92,8 +92,9 @@ export class SocialLife {
   fillSpot(spot) {
     const bench = spot.kind === 'bench' ? this.benchFor(spot) : null;
     const seats = bench ? bench.seats.filter((entry) => !entry.occupant) : [];
-    const occupants = [];
-    for (let i = 0; i < spot.size; i += 1) {
+    const occupants = spot.occupants.filter((ped) => ped.active && !ped.dead);
+    const missing = Math.max(0, spot.size - occupants.length);
+    for (let i = 0; i < missing; i += 1) {
       const seat = seats[i];
       const place = seat ? { x: seat.x, z: seat.z, yaw: spot.facing } : this.placement(spot, i);
       // Ring and row members stand away from the anchor, so each derived spot
@@ -158,23 +159,31 @@ export class SocialLife {
     const spot = ped.social?.spot;
     this.traffic.releasePedSeat(ped);
     if (!spot) return;
-    // Stand up where the ped sat: never snap it back to the anchor. Then
-    // pick a wander step whose straight line from the seat (and back) is
-    // clear, so a sitter beside a bench never wedges behind its collider.
+    // Step clear of the bench first: the seat point is on the bench, inside
+    // its collider, and walking from there is what wedged sitters in place.
+    this.traffic.stepOffSeat(ped);
     ped.y = this.world.groundHeightAt(ped.x, ped.z);
-    let wander = null;
-    for (let attempt = 0; attempt < 12 && !wander; attempt += 1) {
+    // A sitter whose time is up leaves the spot for good, so the seat
+    // rotates to a fresh pedestrian instead of the same one re-sitting.
+    let exit = null;
+    for (let attempt = 0; attempt < 16 && !exit; attempt += 1) {
       const angle = this.rng.range(0, TAU);
-      const reach = this.rng.range(1.2, 2.4);
+      const reach = this.rng.range(13, 20);
       const x = spot.x + Math.cos(angle) * reach;
       const z = spot.z + Math.sin(angle) * reach;
       if (this.world.collides(x, z, 0.4) || !this.world.onBlock(x, z)) continue;
       if (!walkLineClear(this.world, ped.x, ped.z, x, z)) continue;
-      wander = { x, z };
+      exit = { x, z };
     }
-    ped.social.wander = wander;
-    ped.target = wander ? { x: wander.x, z: wander.z } : { x: spot.x, z: spot.z };
-    ped.pause = wander ? 0 : this.rng.range(1.5, 3);
+    ped.social.departing = {
+      target: exit ?? { x: ped.x + Math.sin(ped.yaw) * 14, z: ped.z + Math.cos(ped.yaw) * 14 },
+      stuck: 0,
+      lastX: ped.x,
+      lastZ: ped.z,
+    };
+    ped.social.wander = null;
+    ped.target = { ...ped.social.departing.target };
+    ped.pause = 0;
     ped.motion = 0;
     this.traffic.crowd.write(ped);
   }
@@ -201,13 +210,14 @@ export class SocialLife {
     }
 
     for (const spot of this._spots) {
-      if (spot.occupants.some((ped) => ped.active && !ped.dead)) continue;
+      const alive = spot.occupants.filter((ped) => ped.active && !ped.dead).length;
+      if (alive >= spot.size) continue;
       const distance = Math.hypot(spot.x - px, spot.z - pz);
       if (distance < REFILL_MIN_DISTANCE || distance > REFILL_MAX_DISTANCE) continue;
       if (!this.spotValid(spot)) continue;
       // Refuse a group that would overshoot the sidewalk budget instead of
       // checking only the head count before spawning the whole group.
-      if (this.traffic.sidewalkCount() + spot.size > this.traffic.sidewalkTarget) return;
+      if (this.traffic.sidewalkCount() + (spot.size - alive) > this.traffic.sidewalkTarget) return;
       this.fillSpot(spot);
       return;
     }
@@ -227,6 +237,26 @@ export class SocialLife {
       ped.sitTimer -= dt * CLOCK_MINUTES_PER_SECOND;
       if (ped.sitTimer <= 0) this.standPed(ped);
       return false;
+    }
+
+    // Departing: walk out of the spot and despawn, freeing the seat for a
+    // replacement. A watchdog guarantees no one stands stuck by the bench.
+    if (social.departing) {
+      const departing = social.departing;
+      ped.target = departing.target;
+      const moving = this.traffic.walkToward(ped, Math.max(0.8, ped.speed * WALK_SPEED), dt);
+      const travelled = Math.hypot(ped.x - departing.lastX, ped.z - departing.lastZ);
+      departing.lastX = ped.x;
+      departing.lastZ = ped.z;
+      departing.stuck = travelled / Math.max(dt, 1e-6) < 0.25 ? departing.stuck + dt : 0;
+      const arrived = Math.hypot(departing.target.x - ped.x, departing.target.z - ped.z) < 0.8;
+      if (arrived || departing.stuck > 3.5) {
+        spot.occupants = spot.occupants.filter((entry) => entry !== ped);
+        this.traffic.despawnPed(ped);
+        return false;
+      }
+      ped.motion = damp(ped.motion, moving ? 1 : 0, moving ? 8 : 9, dt);
+      return moving;
     }
 
     // A bench pedestrian that just stood up takes one wander step before it

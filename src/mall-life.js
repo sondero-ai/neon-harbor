@@ -205,6 +205,7 @@ export class MallLife {
 
   standPed(ped) {
     this.traffic.releasePedSeat(ped);
+    this.traffic.stepOffSeat(ped);
     const waypoint = ped.route && ped.routeIndex < ped.route.length ? ped.route[ped.routeIndex] : null;
     if (waypoint && waypoint.type !== 'escalator') {
       this.setLevel(ped, waypoint.level ?? 0);
