@@ -15,7 +15,7 @@ node --test test/radio.test.mjs    # 5 tests
 node --test test/lanes.test.mjs    # 7 tests
 node --test test/routing.test.mjs  # 8 tests
 node --test test/harbor.test.mjs   # 7 tests
-node tools/test-npc-loot.mjs       # 567 E2E checks
+node tools/test-npc-loot.mjs       # 574 E2E checks
 MAKEFUN_OUTPUT_DIR=out node main.ts --check
 ```
 
@@ -67,7 +67,7 @@ and the adaptive-resolution policy: step down only under sustained long
 frames, recover on fast frames, ignore absurd samples, reset clean. No
 browser.
 
-### End to end (`tools/test-npc-loot.mjs`, 567 checks)
+### End to end (`tools/test-npc-loot.mjs`, 574 checks)
 
 The harness serves `game/`, launches headless Chrome, drives the frozen
 `?shot=` scenes (`street`, `blockade`, `pier`, `mall-interior` and `station`)
@@ -75,7 +75,7 @@ through `window.__neon`, and prints one `ok`/`not ok` line per check. The
 forty-seven groups live in `tools/e2e/groups/` (thirteen modules); the runner in
 `tools/test-npc-loot.mjs` only serves the pages, evaluates each group and
 reports; `--only "<text>"` runs the groups whose name contains the text. The
-last run printed `PASS: all checks passed` with 567 `ok` lines. The
+last run printed `PASS: all checks passed` with 574 `ok` lines. The
 forty-seven groups are:
 
 1. **pedestrians** — chest hitbox, damage and death, the fall state, corpse
@@ -140,9 +140,10 @@ forty-seven groups are:
     deck; a blocked cruiser force-dismounts its officers; the heist positions
     and shot cruisers stay clear; 50 pier wander targets land on open planks.
 22. **seats and the contextual E layer** — plaza, pier and beach seats; E sits
-    and stands, a movement key stands the player and then walks, the prompt
-    reads SIT, and a car squeezed against a building wall never leaves the
-    player inside either body.
+    and stands, a movement key stands the player (the stand-up frame steps
+    the player clear of the bench collider instead of sliding) and then
+    walks, the prompt reads SIT, and a car squeezed against a building wall
+    never leaves the player inside either body.
 23. **the Solano Mall shell and interior** — bounds, floor, walkable hall,
     wall push-out, both doors walkable, the mall wall squeeze, vehicle blocking,
     24 mall seats registered, and the minimap label/footprint.
@@ -175,12 +176,15 @@ forty-seven groups are:
     four remaining blades are still mounted.
 30. **the fuel pads sit beside the pumps with painted lanes** — pad centres
     `(-100, ±10)`, nozzles at `(-100, ±8)`, clear pads, the ENTER/EXIT
-    decals, a docking car landing on the pad line within 8 cm and 0.02 rad
+    decals, a docking car landing on the pad line within 6 cm and 0.02 rad
     with zero pitch/roll and no pose fallback, clear approach/exit paths and
-    legs for every divertible type, a jammed car held past the 20 s station
-    failure timer that retries its approach instead of popping in view and
-    recycles once the player is far, an outer-lane car diverting and rejoining
-    at `x = -86.0`, and an inner-lane car driving past.
+    legs for every divertible type (the pad-1 approach merges onto the entry
+    lane south of the south-east column, runs north to `z = 9`, turns at the
+    switch marker `(-98.3, 10.5)` and hands over to a cross-track PD dock),
+    a jammed car held past the 20 s station failure timer that retries its
+    approach instead of popping in view and recycles once the player is far,
+    an outer-lane car diverting and rejoining at `x = -86.0`, and an
+    inner-lane car driving past.
 30a. **every divertible type settles on both pads** — the sedan, taxi, sports
     and muscle each dock naturally on pad 0 and pad 1; the van and pickup
     never divert.
@@ -201,7 +205,8 @@ forty-seven groups are:
     64-walker cap, every player seat is clear to stand on and a street bench
     seat can be stood up from and walked away, no bench sits on a walker loop
     line and a walker walks the loop line straight past one, a bench sitter
-    stands up and sits down without a jump, a wedged social pedestrian
+    stands up, steps off the bench without a pop and walks off freeing the
+    seat, a wedged social pedestrian
     returns to a clear anchor or despawns and frees its spot when the anchor
     is blocked, and a live New Game fills the spots around the spawn.
 33. **the mall has a solid upper floor and two escalators** — the 4.5 m upper
@@ -245,12 +250,12 @@ forty-seven groups are:
     at the elbow pivots, a head mesh with two ears, and a hairline raised
     above the face.
 41. **the title shows the release build** — the title panel label and the
-    served page both read `Build 1.0.15`.
+    served page both read `Build 1.0.16`.
 42. **the Harbor Works terminal stands on the south beach** — containers,
     two cranes, forklifts and the ship are exposed; the pad is the yard
     ground height; stacks and fence collide while the east gate is open; the
     static yard is one merged vertex-coloured mesh; the title reads
-    `Build 1.0.15`.
+    `Build 1.0.16`.
 43. **a Harbor Works freight contract pays and persists** — driving into the
     dispatch ring loads the Foundry contract, the challenge card names the
     run, delivery pays base plus bonuses, records the time, rotates the
@@ -259,6 +264,13 @@ forty-seven groups are:
     at or below the 430 ceiling, adaptive resolution exposed and idle on a
     frozen shot, and the HUD names the Harbor Works district and freight
     yard.
+45. **the city limits are visible walls and the gate sign reads from both
+    sides** — the three hoardings merge into one vertex-coloured mesh and sit
+    on the world bounds (`northAt 246.6`, `southAt -246.6`, `eastAt 354.6`),
+    every road mouth meets a solid barrier, a car driving east stops at the
+    visible wall rather than the invisible clamp and is still drivable after
+    the stop, and the Harbor Works gate sign is two single-sided planes that
+    read from both approaches.
 
 Audio output itself cannot be heard headless; the radio and volume checks
 assert the player state, the file responses, the sequencer bus and the saved
@@ -269,7 +281,7 @@ settings.
 The last run printed:
 
 ```text
-check PASS: game 105/993 entries, 33.99 MiB/48.00 MiB; screenshots 4/4, largest 183.0 KiB/256.0 KiB; dossier 1.02 MiB/1.50 MiB, text 159.9 KiB/160.0 KiB
+check PASS: game 107/993 entries, 34.02 MiB/48.00 MiB; screenshots 4/4, largest 185.2 KiB/256.0 KiB; dossier 1.03 MiB/1.50 MiB, text 159.9 KiB/160.0 KiB
 ```
 
 The caps are 993 game entries, 48 MiB of game files, 3–4 screenshots at
@@ -291,19 +303,22 @@ ffprobe -v error -select_streams v:0 \
 
 The current files:
 
-- `screenshots/1-cover.jpg` — 1280×720, 183.0 KiB
-- `screenshots/2-street.jpg` — 1280×720, 175.7 KiB
-- `screenshots/3-mission.jpg` — 1280×720, 153.7 KiB
-- `screenshots/4-title.jpg` — 1280×720, 145.4 KiB
+- `screenshots/1-cover.jpg` — 1280×720, 185.1 KiB
+- `screenshots/2-street.jpg` — 1280×720, 179.2 KiB
+- `screenshots/3-mission.jpg` — 1280×720, 155.0 KiB
+- `screenshots/4-title.jpg` — 1280×720, 146.4 KiB
 - `docs/media/overview.gif` — 800×450, 36 frames, 3.25 s, 4.10 MiB
 - `docs/media/combat.jpg` — 1280×720, 162.4 KiB
-- `docs/media/heist.jpg` — 1280×720, 144.1 KiB
-- `docs/media/station.jpg` — 1280×720, 139.2 KiB
+- `docs/media/heist.jpg` — 1280×720, 144.6 KiB
+- `docs/media/station.jpg` — 1280×720, 142.7 KiB
+- `docs/media/harbor.jpg` — 1280×720, 125.0 KiB
 
 All four screenshots are under the 256 KiB cap; the GIF is 4.10 MiB, under
 4.5 MiB. The mall interior screenshot shows the escalator, the upper floor
 and the SKY CAFE/PAPER TIDE frontage with shoppers who have faces, hands and
-shoes; the title screenshot shows the Audio row and `Build 1.0.15`. Inspect
+shoes; the harbor still shows the Harbor Works yard — crane legs over the
+stacks, the yard forklift, the dispatch ring and the cargo ship beyond the west
+fence; the title screenshot shows the Audio row and `Build 1.0.16`. Inspect
 each screenshot at full resolution and at 300 px; check for clipped text,
 overlaps and legibility.
 
@@ -311,20 +326,18 @@ overlaps and legibility.
 
 | Shot | Draw calls | Ceiling | Median frame |
 | --- | --- | --- | --- |
-| chase (1-cover.jpg) | 409 | 430 | 7.60 ms |
-| blockade, 10:30 (2-street.jpg) | 412 | 430 | 7.70 ms |
-| mall interior, 18:00 (3-mission.jpg) | 228 | 260 | 9.30 ms |
-| title (4-title.jpg) | 355 | 380 | 6.60 ms |
-| heist (docs/media/heist.jpg) | 419 | 430 | 6.90 ms |
-| station (docs/media/station.jpg) | 247 | 290 | 6.30 ms |
+| chase (1-cover.jpg) | 415 | 430 | 6.80 ms |
+| blockade, 10:30 (2-street.jpg) | 418 | 430 | 6.80 ms |
+| mall interior, 18:00 (3-mission.jpg) | 234 | 260 | 8.00 ms |
+| title (4-title.jpg) | 377 | 380 | 6.00 ms |
+| heist (docs/media/heist.jpg) | 425 | 430 | 5.70 ms |
+| station (docs/media/station.jpg) | 269 | 290 | 6.00 ms |
+| harbor (docs/media/harbor.jpg) | 128 | 430 | 5.90 ms |
 
-The same probe on the base `main` before this wave measured 404 / 407 / 225 /
-352 / 408 / 244 draw calls and a 10.30 ms chase median, so the new face,
-hands and shoes parts kept every shot under its draw-call ceiling and did not
-regress the median frame time (7.60 ms at the chase). The station's number is
-the real `?shot=station` page, not a target set in advance. The numbers come
-from the build machine's headless Chrome and vary by a few tenths of a
-millisecond between runs.
+Every shot stays under its draw-call ceiling; medians run 5.70–8.00 ms on this
+machine. The numbers are the real `?shot=` pages, not targets set in advance,
+and come from the build machine's headless Chrome: they vary by a few tenths
+of a millisecond between runs.
 
 ## What is not verified
 

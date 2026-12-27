@@ -333,6 +333,7 @@ export const groups = [
       let worstStall = 0;
       let secondPumped = false;
       const entryCars = [first, second, queued];
+      const ownerTrace = [];
       for (let i = 0; i < 120; i += 1) {
         neon.advance(0.5);
         if (second.fuel > 0.9) secondPumped = true;
@@ -343,10 +344,30 @@ export const groups = [
         }
         entryStall = stalled ? entryStall + 0.5 : 0;
         worstStall = Math.max(worstStall, entryStall);
+        if (i % 4 === 0) {
+          const owner = station.slots.map((slot) => slot.car).find(Boolean);
+          if (owner) {
+            ownerTrace.push(`${(i + 1) * 0.5}s ${owner.ai?.mode} ${owner.position.x.toFixed(1)},${owner.position.z.toFixed(1)}`
+              + ` v${owner.speed.toFixed(1)} d${Math.hypot(owner.position.x + 86.0, owner.position.z - 18).toFixed(1)}`);
+          }
+        }
       }
       check('test 27: the service lane never deadlocks for 60 seconds',
         worstStall <= 8 && station.slots.every((slot) => slot.car === null),
-        JSON.stringify({ worstStall, slots: station.slots.map((slot) => Boolean(slot.car)) }));
+        JSON.stringify({
+          worstStall,
+          ownerTrace,
+          slots: station.slots.map((slot) => (slot.car
+            ? {
+              type: slot.car.type,
+              mode: slot.car.ai?.mode,
+              phase: slot.phase,
+              x: +slot.car.position.x.toFixed(1),
+              z: +slot.car.position.z.toFixed(1),
+              speed: +slot.car.speed.toFixed(1),
+            }
+            : null)),
+        }));
       // Both pads must settle their car naturally: a fallback here means the
       // visible snap happened on a pump the player can walk up to.
       check('test 27: both pumps settle without the pose fallback',

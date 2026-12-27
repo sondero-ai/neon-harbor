@@ -304,7 +304,9 @@ export function buildHarbor(world) {
   world.root.add(yard);
 
   // The gate sign: the district's one texture, canvas-drawn like the
-  // activity boards so no image asset ships with the game.
+  // activity boards so no image asset ships with the game. Two single-sided
+  // faces back to back, so the name reads correctly from the road AND from
+  // inside the yard (a double-sided plane would mirror one of them).
   const signTexture = canvasTexture(1024, 192, (ctx, width, height) => {
     ctx.fillStyle = '#0a0712';
     ctx.fillRect(0, 0, width, height);
@@ -322,14 +324,14 @@ export function buildHarbor(world) {
     ctx.font = '700 34px "Bahnschrift", "Segoe UI", sans-serif';
     ctx.fillText('FREIGHT · CONTAINERS · EST. 1987', 58, 142);
   });
-  const sign = new THREE.Mesh(
-    new THREE.PlaneGeometry(9.6, 1.8),
-    new THREE.MeshBasicMaterial({ map: signTexture, toneMapped: false, side: THREE.DoubleSide }),
-  );
-  sign.position.set(maxX, PAD_Y + 5.0, 215);
-  sign.rotation.y = Math.PI / 2;
-  sign.name = 'harbor-works-sign';
-  world.root.add(sign);
+  const signMaterial = new THREE.MeshBasicMaterial({ map: signTexture, toneMapped: false, side: THREE.FrontSide });
+  for (const facing of [1, -1]) {
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 1.8), signMaterial);
+    sign.position.set(maxX + facing * 0.03, PAD_Y + 5.0, 215);
+    sign.rotation.y = facing * Math.PI / 2;
+    sign.name = facing > 0 ? 'harbor-works-sign' : 'harbor-works-sign-yard';
+    world.root.add(sign);
+  }
 
   buildCargoShip(world, containerGeometries);
 

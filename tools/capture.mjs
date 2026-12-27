@@ -35,7 +35,7 @@ const SHOTS = [
 const GALLERY = [
   { shot: 'heist', file: 'heist.jpg', dir: 'docs/media', quality: 87 },
   { shot: 'station', file: 'station.jpg', dir: 'docs/media', quality: 87 },
-  { shot: 'harbor', file: 'harbor.jpg', dir: 'docs/media', quality: 87 },
+  { shot: 'harbor', file: 'harbor.jpg', dir: 'docs/media', quality: 87, time: '18:30' },
 ];
 
 const MIME = {

@@ -311,20 +311,21 @@ export const SHOTS = {
     objective: START_OBJECTIVE,
     toast: false,
   },
-  // The Harbor Works yard from its east gate: cranes, container stacks, the
-  // dispatch ring and the anchored cargo ship beyond the west fence.
+  // The Harbor Works yard from inside the gate, looking west down the dispatch
+  // lane: crane legs over the stacks, the yard forklift and parked forklifts,
+  // the dispatch ring and the anchored cargo ship beyond the west fence.
   harbor: {
     name: 'harbor',
     mode: 'playing',
     time: 2.9,
     prewarm: 70,
     player: {
-      x: -152,
-      z: 215,
-      facing: -Math.PI / 2,
-      cameraYaw: Math.PI / 2,
-      cameraPitch: 0.2,
-      distance: 8.6,
+      x: -176,
+      z: 214,
+      facing: -1.2,
+      cameraYaw: 1.9,
+      cameraPitch: 0.14,
+      distance: 9.2,
     },
     objective: START_OBJECTIVE,
     toast: false,

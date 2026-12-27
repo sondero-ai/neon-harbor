@@ -25,6 +25,7 @@ to the repository root.
 | `game/src/world/landmarks.js` | the hotel, Casa Luna, Motor Row, radio block and Luna Plaza |
 | `game/src/world/pier.js` | the pier, its props, the lighthouse and the boats |
 | `game/src/world/harbor.js` | the Harbor Works terminal: one merged yard mesh with container stacks, two gantry cranes with sliding trolleys, forklifts, the gate sign and the anchored cargo ship |
+| `game/src/world/edge.js` | the visible city-limits hoardings: one merged vertex-coloured mesh with three walls on the world bounds, the `world.cityLimits` numbers and their colliders |
 | `game/src/world/props.js` | beach dressing, vegetation, streetlights, street benches and bins with seats, signs (the two landmark-block blades are skipped), arches, pylons and billboards |
 | `game/src/world/shared.js` | the constants and helpers shared by the world modules |
 | `game/src/world-kit.js` | the shared part/box/cylinder/crown-band/material helpers and the geometry-merge re-export used by the world, mall and pier |

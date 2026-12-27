@@ -161,8 +161,15 @@ export class SocialLife {
     if (!spot) return;
     // Step clear of the bench first: the seat point is on the bench, inside
     // its collider, and walking from there is what wedged sitters in place.
-    this.traffic.stepOffSeat(ped);
-    ped.y = this.world.groundHeightAt(ped.x, ped.z);
+    // The step is animated over a few frames instead of teleporting, so the
+    // sitter does not pop sideways off the bench.
+    const off = this.traffic.stepOffTarget(ped);
+    if (off) {
+      ped.social.stepping = { fromX: ped.x, fromZ: ped.z, x: off.x, z: off.z, time: 0 };
+    } else {
+      this.traffic.stepOffSeat(ped);
+      ped.y = this.world.groundHeightAt(ped.x, ped.z);
+    }
     // A sitter whose time is up leaves the spot for good, so the seat
     // rotates to a fresh pedestrian instead of the same one re-sitting.
     let exit = null;
@@ -237,6 +244,27 @@ export class SocialLife {
       ped.sitTimer -= dt * CLOCK_MINUTES_PER_SECOND;
       if (ped.sitTimer <= 0) this.standPed(ped);
       return false;
+    }
+
+    // Stepping off the furniture: a short, collision-free slide from the
+    // seat point onto clear ground before the walk-out starts.
+    if (social.stepping) {
+      const stepping = social.stepping;
+      stepping.time += dt;
+      const k = Math.min(1, stepping.time / 0.35);
+      ped.x = stepping.fromX + (stepping.x - stepping.fromX) * k;
+      ped.z = stepping.fromZ + (stepping.z - stepping.fromZ) * k;
+      ped.y = this.world.groundHeightAt(ped.x, ped.z);
+      ped.motion = damp(ped.motion, 0.5, 8, dt);
+      if (k >= 1) {
+        social.stepping = null;
+        if (social.departing) {
+          social.departing.lastX = ped.x;
+          social.departing.lastZ = ped.z;
+        }
+      }
+      this.traffic.crowd.write(ped);
+      return true;
     }
 
     // Departing: walk out of the spot and despawn, freeing the seat for a

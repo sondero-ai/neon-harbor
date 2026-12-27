@@ -114,7 +114,7 @@ driving detail is in [driving](docs/guide/driving.md).
   WebAudio engine, sirens and guns, plus the Audio row in the title and pause
   menus. [HUD, audio and settings →](docs/guide/hud-audio.md)
 - **Dependency-free builds and tests** — four screenshots, an overview GIF, a
-  bounty dossier, 34 unit tests and 567 end-to-end checks.
+  bounty dossier, 34 unit tests and 574 end-to-end checks.
   [Building](docs/guide/building.md) · [Testing](docs/guide/testing.md)
 
 ## Screenshots
@@ -133,8 +133,9 @@ The combat still shows a staged pedestrian death and its loot drop:
 [`docs/media/combat.jpg`](docs/media/combat.jpg). The Pier 9 heist moved off
 the contact sheet to [`docs/media/heist.jpg`](docs/media/heist.jpg), and the
 Solano Fuel forecourt is the second gallery still,
-[`docs/media/station.jpg`](docs/media/station.jpg). Shot staging and the media
-tools are described in [building](docs/guide/building.md).
+[`docs/media/station.jpg`](docs/media/station.jpg), and the Harbor Works yard
+is the third, [`docs/media/harbor.jpg`](docs/media/harbor.jpg). Shot staging
+and the media tools are described in [building](docs/guide/building.md).
 
 ## Documentation
 
@@ -147,7 +148,7 @@ tools are described in [building](docs/guide/building.md).
 | [The radio](docs/guide/radio.md) | stations, tracks, controls, wheel, fallbacks, persistence |
 | [HUD, audio and settings](docs/guide/hud-audio.md) | every HUD card, audio layers, volume/mute, quality |
 | [Serving, capture and the entry build](docs/guide/building.md) | serve, screenshots, GIF, `main.ts`, caps |
-| [Testing and verification](docs/guide/testing.md) | fuel, loot, radio, lanes, routing, 567 E2E checks, media checks |
+| [Testing and verification](docs/guide/testing.md) | fuel, loot, radio, lanes, routing, harbor, 574 E2E checks, media checks |
 | [Source map](docs/guide/source-map.md) | every game, tool, test and docs path |
 | [Music credits](MUSIC.md) | all eighteen tracks, artists, durations, licence note |
 
@@ -165,15 +166,15 @@ node --test test/radio.test.mjs     # 5 tests
 node --test test/lanes.test.mjs     # 7 tests
 node --test test/routing.test.mjs   # 8 tests
 node --test test/harbor.test.mjs    # 7 tests
-node tools/test-npc-loot.mjs        # 567 end-to-end checks
+node tools/test-npc-loot.mjs        # 574 end-to-end checks
 MAKEFUN_OUTPUT_DIR=out node main.ts --check
 ```
 
-The last run passed all checks: 27/27 unit tests (3 fuel, 4 loot, 5 radio, 7
-lanes, 8 routing), 567/567 E2E checks and `check PASS` for the entry caps.
-The exact commands, the forty-four E2E groups and the media dimensions are in
-[testing](docs/guide/testing.md). Build and capture instructions are in
-[building](docs/guide/building.md).
+The last run passed all checks: 34/34 unit tests (3 fuel, 4 loot, 5 radio, 7
+lanes, 8 routing, 7 harbor), 574/574 E2E checks and `check PASS` for the
+entry caps. The exact commands, the forty-seven E2E groups and the media
+dimensions are in [testing](docs/guide/testing.md). Build and capture
+instructions are in [building](docs/guide/building.md).
 
 ## Bounty and license
 

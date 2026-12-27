@@ -193,10 +193,19 @@ export const groups = [
         player.sitting === false && player.seat === null && seat.occupant === null,
         JSON.stringify({ sitting: player.sitting, occupant: seat.occupant }),
       );
+      // Standing steps the player off the furniture: seat points sit on the
+      // bench or chair, inside its collider, so a seated player who stood in
+      // place would be trapped inside the bench. The stand-up frame must land
+      // on clear ground, not slide.
       check(
-        'test 22: the first movement frame does not slide the seated player',
-        Math.hypot(player.position.x - beforeX, player.position.z - beforeZ) < 0.05,
-        JSON.stringify({ x: player.position.x, z: player.position.z, beforeX, beforeZ }),
+        'test 22: the first movement frame steps the seated player clear of the bench',
+        player.sitting === false
+          && Math.hypot(player.position.x - beforeX, player.position.z - beforeZ) >= 0.6
+          && world.collides(player.position.x, player.position.z, 0.4) === false,
+        JSON.stringify({
+          x: player.position.x, z: player.position.z, beforeX, beforeZ,
+          clear: world.collides(player.position.x, player.position.z, 0.4) === false,
+        }),
       );
       const standX = player.position.x;
       const standZ = player.position.z;

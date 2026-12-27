@@ -309,18 +309,27 @@ export function buildPlaza(world, cx, cz) {
       occupant: null,
     });
     // Rotated footprint of the slab, so walkers and cars cannot pass
-    // through the bench. Standing steps 0.85 m forward, clear of it.
-    const halfX = 0.95 * Math.abs(Math.cos(yaw)) + 0.34 * Math.abs(Math.sin(yaw));
-    const halfZ = 0.95 * Math.abs(Math.sin(yaw)) + 0.34 * Math.abs(Math.cos(yaw));
-    world.colliders.push({
-      kind: 'prop',
-      minX: bx - halfX,
-      maxX: bx + halfX,
-      minZ: bz - halfZ,
-      maxZ: bz + halfZ,
-      minY: 0,
-      maxY: WORLD.sidewalkHeight + 0.53,
-    });
+    // through the bench. A single box around a bench turned 60 degrees
+    // bulges to ~2.0 x 1.5 m, and the standing step 0.85 m straight out
+    // from the seat still fell inside its 0.4 m collides() margin: the
+    // seat read as surrounded. Five short boxes along the slab follow the
+    // real 1.8 x 0.6 m shape closely enough to leave the step clear.
+    for (let segment = -2; segment <= 2; segment += 1) {
+      const along = segment * 0.36;
+      const sx = bx - Math.sin(angle) * along;
+      const sz = bz + Math.cos(angle) * along;
+      const halfX = 0.18 * Math.abs(Math.cos(yaw)) + 0.3 * Math.abs(Math.sin(yaw));
+      const halfZ = 0.18 * Math.abs(Math.sin(yaw)) + 0.3 * Math.abs(Math.cos(yaw));
+      world.colliders.push({
+        kind: 'prop',
+        minX: sx - halfX,
+        maxX: sx + halfX,
+        minZ: sz - halfZ,
+        maxZ: sz + halfZ,
+        minY: 0,
+        maxY: WORLD.sidewalkHeight + 0.53,
+      });
+    }
   }
 
   world.colliders.push({

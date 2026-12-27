@@ -55,28 +55,29 @@ Output: four files in `screenshots/`, each 1280×720 and at most 256 KiB:
 
 The tool also writes the gallery stills: the Pier 9 heist to
 `docs/media/heist.jpg`, which keeps the mission on the README after the mall
-interior took the third slot on the contact sheet, and the Solano Fuel
-forecourt to `docs/media/station.jpg`, and the Harbor Works yard to
+interior took the third slot on the contact sheet, the Solano Fuel forecourt
+to `docs/media/station.jpg`, and the Harbor Works yard to
 `docs/media/harbor.jpg`.
 
 The first file by name is the cover. Shot mode builds the real world, player,
 police or mission director, weapons, effects and HUD, runs a fixed number of
 simulation steps and freezes. It forces high quality, suppresses toasts and
 the fresh-slot title card, and does not depend on pointer lock or the wall
-clock. The cover, heist, station and title use the pinned 23:41 clock; the
-roadblock uses `?time=10:30` and the mall interior `?time=18:00`. The other
-poses (`street`, `drive`, `mission`, `mall`, `mall-interior`, `station`,
-`pier`, `harbor`) remain available for development checks.
+clock. The cover, heist, station, harbor and title use the pinned 23:41 clock;
+the roadblock uses `?time=10:30` and the mall interior `?time=18:00`. The
+other poses (`street`, `drive`, `mission`, `mall`, `mall-interior`,
+`station`, `pier`, `harbor`) remain available for development checks.
 
 The latest run:
 
 ```text
-1-cover.jpg  1280x720  q87  183.0 KiB  409 draws
-2-street.jpg  1280x720  q87  175.7 KiB  412 draws
-3-mission.jpg  1280x720  q87  153.7 KiB  228 draws
-4-title.jpg  1280x720  q89  145.4 KiB  355 draws
-heist.jpg  1280x720  q87  144.1 KiB  419 draws
-station.jpg  1280x720  q87  139.2 KiB  247 draws
+1-cover.jpg  1280x720  q87  185.1 KiB  415 draws
+2-street.jpg  1280x720  q87  179.2 KiB  418 draws
+3-mission.jpg  1280x720  q87  155.0 KiB  234 draws
+4-title.jpg  1280x720  q89  146.4 KiB  377 draws
+heist.jpg  1280x720  q87  144.6 KiB  425 draws
+station.jpg  1280x720  q87  142.7 KiB  269 draws
+harbor.jpg  1280x720  q87  125.0 KiB  128 draws
 capture PASS: 4 screenshots and the gallery stills, each 1280x720 and under 256 KiB, clean console
 ```
 

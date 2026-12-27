@@ -217,15 +217,18 @@ export const groups = [
         check('test 32: a walker walks the loop line straight past a bench', false, 'no street bench built');
       }
 
-      // Review fix: a bench sitter stands up where it sat, wanders one step
-      // and sits back down without teleporting between the seat and anchor.
+      // A bench sitter whose time is up stands up, steps off the bench on
+      // foot (no pop: the step-off is animated), frees the seat so it rotates
+      // to a fresh occupant, and walks out of the spot. Building 1.0.13
+      // replaced the old wander-and-re-sit with this leave-for-good flow.
       const sitter = traffic.peds.find((ped) => ped.active && ped.mode === 'social'
         && ped.sitting && ped.seat?.kind === 'street');
       if (sitter) {
+        const seat = sitter.seat;
         sitter.sitTimer = 0.01;
         let maxStep = 0;
         let stood = false;
-        let reSat = false;
+        let seatFreed = false;
         let prevX = sitter.x;
         let prevZ = sitter.z;
         for (let i = 0; i < 60 * 20 && sitter.active; i += 1) {
@@ -235,14 +238,12 @@ export const groups = [
           prevX = sitter.x;
           prevZ = sitter.z;
           if (!sitter.sitting) stood = true;
-          if (stood && sitter.sitting) {
-            reSat = true;
-            break;
-          }
+          if (stood && seat.occupant === null) seatFreed = true;
         }
-        check('test 32: a bench sitter stands up and sits down without a jump',
-          stood && reSat && sitter.active && maxStep < 0.3,
-          JSON.stringify({ stood, reSat, active: sitter.active, maxStep, x: sitter.x, z: sitter.z }));
+        const away = !sitter.active || Math.hypot(sitter.x - seat.x, sitter.z - seat.z) > 2;
+        check('test 32: a bench sitter stands up and walks off without a jump',
+          stood && seatFreed && away && maxStep < 0.3,
+          JSON.stringify({ stood, seatFreed, away, active: sitter.active, maxStep, x: sitter.x, z: sitter.z }));
       } else {
         check('test 32: a bench sitter stands up and sits down without a jump', false, 'no seated bench sitter');
       }

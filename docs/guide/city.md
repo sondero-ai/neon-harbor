@@ -33,6 +33,15 @@ The beach and pier stay at the west edge of the map. The player bounds are
 generous enough to include the pier; the city limits are
 `x -142..358`, `z -250..250`, and the shoreline is at `x = -232`.
 
+**The city limits are visible.** Three steel hoardings close the north, south
+and east edges of the street grid — merged into one vertex-coloured mesh in
+`world/edge.js`, standing on the world bounds at `northAt 246.6`,
+`southAt -246.6` and `eastAt 354.6` — with yellow-and-black hazard stripes
+across each road mouth and solid colliders behind them. A car driving at an
+edge hits the visible wall and stops before the invisible clamp; it stays
+drivable and backs away cleanly. The collider blocks traffic and the player
+alike, so nothing can slip through a seam between wall panels.
+
 ## Solano Mall and the lot
 
 Block `(54, 0)` is the mall district. The building is **32 × 16 m** at
@@ -125,6 +134,15 @@ until it settles within **6 cm and 0.02 rad** on the pad line (a natural
 settle — the exact-pose fallback counter stays zero), waits **4–6 s** while
 the body is held square on the mark, fills, then loops around the kiosk
 following the paint and merges back into the outer lane at `(-86.0, 18)`.
+Cars bound for pad 0 (south) peel off at `(-88.5, -18)`; pad-1 cars (north)
+run up the entry lane to `z = 9` and swing in south of the south-east canopy
+column at `(-98.3, 10.5)` before lining up on the pad, so no approach leg
+crosses an island or column collider. The pull-in follower caps its steer
+command at the angle that yields a **4.5 m turn radius** at the car's current
+steering limit (it binds only for the sports car, whose tighter steering
+overshoots the pad-1 swing), and the dock ends in a PD stage once the car is
+within 0.4 m laterally, 0.2 rad of heading and 3.5 m ahead of the mark, which
+closes the last centimetres pure pursuit cannot.
 Only the sedan, taxi, sports and muscle divert; the van and pickup drive
 past. Both pumps can be busy at once, a pad occupied by a parked player car
 is skipped and never snapped onto, and a third flagged car keeps rolling
@@ -146,8 +164,9 @@ the water south-west of the yard. The east gate opens onto the road; the
 fence, stacks, crane legs and shed are real colliders, and the pad is the
 yard's ground height, so feet and tyres sit on the paint. The whole district
 is eight draw calls (one merged static mesh, one per crane trolley and yard
-forklift, two for the ship, one gate sign), frustum-culled away from the city
-shots, and it consumes no world RNG, so the seeded city is unchanged.
+forklift, two for the ship, two single-sided planes for the gate sign sharing
+one canvas texture so it reads from both approaches), frustum-culled away from
+the city shots, and it consumes no world RNG, so the seeded city is unchanged.
 
 Driving any vehicle into the teal **dispatch ring** beside the office loads
 one of four rotating freight contracts — Foundry steel, Motor Row parts, mall
