@@ -33,6 +33,7 @@ import {
   buildRadioBlock,
 } from './world/landmarks.js';
 import { buildHarbor } from './world/harbor.js';
+import { buildCityEdges } from './world/edge.js';
 import { buildBoats, buildLighthouse, buildPier } from './world/pier.js';
 import {
   buildBeachProps,
@@ -117,6 +118,7 @@ export class World {
     buildLighthouse(this);
     buildBoats(this);
     buildHarbor(this);
+    buildCityEdges(this);
     buildVegetation(this);
     buildStreetlights(this);
     buildStreetBenches(this);

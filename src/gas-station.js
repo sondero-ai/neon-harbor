@@ -492,9 +492,12 @@ export class GasStation {
 
   /**
    * The pull-in route from the south cut. Pad 0 swings west off the lane and
-   * runs straight at the mark. Pad 1 stays east of both east canopy columns
-   * (x = -92.5) and turns west only at z = 10.6, clear of the north column at
-   * z = 9 and the north island at z = 8.
+   * runs straight at the mark. Pad 1 merges onto the entry lane south of the
+   * south-east canopy column (x = -92.25, z = -9) and runs north to z = 9:
+   * the old lane point at z = 6 was only four metres behind the turn, so the
+   * turn began south of the north island and cut across its corner. Turning
+   * from z = 9 hands the car to the dock with the nose already swinging onto
+   * the pad line, and the dock PD finishes the line inside its window.
    */
   approachFor(slot) {
     if (slot.pump === 0) {
@@ -507,9 +510,10 @@ export class GasStation {
     }
     return [
       { x: -88.5, z: -18 },
-      { x: ENTRY_LANE_X, z: -12 },
-      { x: ENTRY_LANE_X, z: 6 },
-      { x: -96.5, z: 10.8 },
+      { x: ENTRY_LANE_X, z: -14 },
+      { x: ENTRY_LANE_X, z: -2 },
+      { x: ENTRY_LANE_X, z: 9 },
+      { x: -98.3, z: 10.5 },
       { x: slot.x, z: slot.z },
     ];
   }
@@ -533,12 +537,16 @@ export class GasStation {
         { x: -86.0, z: 18 },
       ];
     }
+    // The north exit swings the same arc as pad 0, 3 m south of the old
+    // corner: the old (-111, 14) -> (-106, 15.5) leg drove the car's
+    // left-front corner into the building at x -112.5..-111.5, z 17..18, and
+    // it stalled there for ~1 s on every pull-out.
     return [
       { x: -103, z: 10 },
-      { x: -109, z: 11.4 },
-      { x: -111, z: 14 },
-      { x: -106, z: 15.5 },
-      { x: -97, z: 16 },
+      { x: -108, z: 11 },
+      { x: -110.2, z: 12.2 },
+      { x: -108, z: 13.4 },
+      { x: -100, z: 14.8 },
       { x: EXIT_LANE_X, z: 16.8 },
       { x: -86.0, z: 18 },
     ];
@@ -624,6 +632,7 @@ export class GasStation {
         car.fuel = 1;
         ai.mode = 'pullout';
         ai.stuckTime = 0;
+        ai.pulloutTime = 0;
         station.waypoints = this.pulloutFor(slot);
         station.index = 0;
       }
@@ -675,26 +684,28 @@ export class GasStation {
       ai.dockReverse = null;
       return;
     }
-    if (ai.mode === 'pullout' && isLast && distance < 0.15) {
-      // Join the outer northbound lane at the exit cut: the lane fields take
-      // over from the station state machine from here on.
-      car.setPose(-86.0, 18, 0);
-      ai.axis = 'z';
-      ai.line = -81;
-      ai.direction = 1;
-      ai.offset = LANE_OUTER;
-      ai.mode = 'drive';
-      ai.stuckTime = 0;
-      ai.blockedTime = 0;
-      ai.leaderStoppedTime = 0;
-      ai.laneChange = null;
-      ai.turn = null;
-      ai.recover = null;
-      ai.maneuver = null;
-      ai.maneuverFor = null;
-      this.releaseCar(car);
-      delete ai.station;
+    // Join the outer northbound lane at the exit cut: the lane fields take
+    // over from the station state machine from here on. The acceptance radius
+    // is 0.35 m, not the 15 cm the mark is drawn at: a pull-out car that
+    // drives through the mark at 2 m/s used to miss the hand-over, circle the
+    // forecourt and hold its pump slot forever.
+    if (ai.mode === 'pullout' && isLast && distance < 0.35) {
+      this.mergeOntoLane(car, ai);
       return;
+    }
+    // Never-jam watchdog: the kiosk loop is a genuine ~12 s drive, so the cap
+    // sits well above it. A pull-out that is still moving but has not found
+    // the merge within 20 s (a steering loop round the forecourt) hands over
+    // at the merge pose instead of circling forever. A car that is genuinely
+    // wedged is caught by the stuck path below, which retries the manoeuvre
+    // and only recycles once it is out of sight.
+    if (ai.mode === 'pullout') {
+      ai.pulloutTime = (ai.pulloutTime ?? 0) + dt;
+      if (ai.pulloutTime > 20 && moved / Math.max(dt, 1e-6) >= 0.4) {
+        car.setPose(-86.0, 18, 0);
+        this.mergeOntoLane(car, ai);
+        return;
+      }
     }
 
     let desired = distance < 4 ? 2.2 : 5;
@@ -707,7 +718,12 @@ export class GasStation {
     }
     const speed = car.speed;
     if (speed < desired - 0.35) {
-      car.controls.throttle = clamp((desired - speed) * 0.3, 0.12, 1);
+      // The old 0.12 throttle floor barely beat rolling resistance at walking
+      // pace, so a station car could sit at 0.0 m/s against a waypoint it
+      // needed to drive through: the pad-1 approach stalled on the entry lane
+      // for 20 s, then retried and stalled again. A 0.3 floor pulls the car
+      // off rest; the throttle still tapers smoothly with the deficit.
+      car.controls.throttle = clamp((desired - speed) * 0.45, 0.3, 1);
       car.controls.brake = 0;
     } else if (speed > desired + 0.5) {
       car.controls.throttle = 0;
@@ -722,7 +738,20 @@ export class GasStation {
     // to a ~9.5 m radius, which cannot fit between the islands and columns.
     // A station car may use the full steering range while it manoeuvres, and
     // the gain keeps it on the lane line through the canopy columns.
-    car.controls.steer = clamp(Math.atan2(Math.sin(error), Math.cos(error)) * 2.4, -1, 1);
+    let steer = clamp(Math.atan2(Math.sin(error), Math.cos(error)) * 2.4, -1, 1);
+    // The sports car's quick rack and 2.58 m wheelbase turn a 3.8 m circle at
+    // full lock while the sedan needs 4.5 m, so the same pad-1 left turn cut
+    // the island's north-east corner and wedged the sports in pull-in. Cap
+    // the pull-in lock at a 4.5 m minimum radius (only the sports is hit;
+    // the other types already steer wider than that).
+    if (ai.mode === 'pullin') {
+      const wheelbase = car.shape?.wheelbase ?? 2.74;
+      const speedRatio = clamp(Math.abs(car.speed) / (car.spec?.maxSpeed ?? 33), 0, 1);
+      const steerLimit = Math.max(0.05, (car.spec?.steer ?? 0.58) * (1 - speedRatio * 0.44));
+      const cap = Math.min(1, Math.atan(wheelbase / 4.5) / steerLimit);
+      steer = clamp(steer, -cap, cap);
+    }
+    car.controls.steer = steer;
     car.controls.handbrake = false;
 
     if (moved / Math.max(dt, 1e-6) < 0.4) ai.stuckTime += dt;
@@ -741,6 +770,31 @@ export class GasStation {
         this.traffic.removeCar(car);
       }
     }
+  }
+
+  /**
+   * Hand a pumped car back to the lane AI at the exit cut. Shared by the
+   * normal merge and the pull-out watchdog so both leave the state machine in
+   * exactly the same shape.
+   */
+  mergeOntoLane(car, ai) {
+    car.setPose(-86.0, 18, 0);
+    ai.axis = 'z';
+    ai.line = -81;
+    ai.direction = 1;
+    ai.offset = LANE_OUTER;
+    ai.mode = 'drive';
+    ai.stuckTime = 0;
+    ai.blockedTime = 0;
+    ai.leaderStoppedTime = 0;
+    ai.laneChange = null;
+    ai.turn = null;
+    ai.recover = null;
+    ai.maneuver = null;
+    ai.maneuverFor = null;
+    ai.pulloutTime = 0;
+    this.releaseCar(car);
+    delete ai.station;
   }
 
   /**
@@ -807,7 +861,18 @@ export class GasStation {
       car.controls.throttle = 0;
       car.controls.brake = 0;
     }
-    car.controls.steer = clamp(Math.atan2(Math.sin(error), Math.cos(error)) * 5, -1, 1);
+    // Endgame: pure pursuit only closes the pad line asymptotically, so a car
+    // that entered the dock a few cm off the line crossed the mark 8-10 cm to
+    // the side or 0.03-0.05 rad crooked and then drove past it into the
+    // fallback. Once the car is near the line with a small heading error and
+    // runway left, a stiff cross-track PD law (lateral offset + heading error)
+    // cancels both errors inside the 6 cm / 0.02 rad settle window.
+    const lateral = (car.position.x - slot.x) * forwardZ - (car.position.z - slot.z) * forwardX;
+    if (Math.abs(lateral) < 0.4 && Math.abs(headingError) < 0.2 && ahead < 3.5) {
+      car.controls.steer = clamp(-30 * lateral + 25 * headingError, -1, 1);
+    } else {
+      car.controls.steer = clamp(Math.atan2(Math.sin(error), Math.cos(error)) * 5, -1, 1);
+    }
     car.controls.handbrake = false;
 
     if (distance < 0.06 && Math.abs(headingError) < 0.02) {
